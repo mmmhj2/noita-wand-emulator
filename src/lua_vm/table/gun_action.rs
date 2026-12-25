@@ -3,6 +3,9 @@
 //! The Lua side is defined by `ConfigGunActionInfo_Init()` and
 //! `ConfigGunActionInfo_PassToGame()` in `gunaction_generated.lua`. The
 //! generated function passes the fields positionally.
+//! 
+//! Damages in the Lua script are scale down to 1/25 for some reason, and the
+//! raw numbers may deviate from in-game display.
 
 use mlua::{FromLuaMulti, Value};
 
