@@ -29,17 +29,17 @@ impl DofilePatcherImpl {
     }
 
     fn dofile_impl(&self, path: &str) -> mlua::Result<()> {
-        log::info!("Trying to load {} with dofile", path);
+        log::trace!("Trying to load {} with dofile", path);
         self.exec(path)?;
         Ok(())
     }
     fn dofile_once_impl(&self, path: &str) -> mlua::Result<()> {
-        log::info!("Trying to load {} with dofile_once", path);
+        log::trace!("Trying to load {} with dofile_once", path);
         if !self.visited.borrow().contains(path) {
             self.exec(path)?;
             self.visited.borrow_mut().insert(path.into());
         } else {
-            log::info!("Skipped loading {} due to repetition", path);
+            log::trace!("Skipped loading {} due to repetition", path);
         }
 
         Ok(())
@@ -65,8 +65,8 @@ impl DofilePatcher {
         let dofile_func = ret.inner.context.create_function(move |_, path: String| inner.dofile_impl(&path))?;
         let inner = ret.inner.clone();
         let dofile_once_func = ret.inner.context.create_function( move |_, path: String| inner.dofile_once_impl(&path))?;
-        ret.dofile_func.set(dofile_func);
-        ret.dofile_once_func.set(dofile_once_func);
+        ret.dofile_func.set(dofile_func).expect("hooks should not be initialized");
+        ret.dofile_once_func.set(dofile_once_func).expect("hooks should not be initialized");
         Ok(ret)
     }
 }

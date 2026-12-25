@@ -1,10 +1,25 @@
 use std::path::PathBuf;
 
+use mlua::Table;
+
 mod lua_vm;
+
+const EVAL_SCRIPT : &str = r#"
+state_from_game = {}
+ConfigGunActionInfo_Init(state_from_game)
+_add_card_to_deck("DIVIDE_10", "iid_0", -1, true)
+_add_card_to_deck("TAU", "iid_1", -1, true)
+_add_card_to_deck("SLOW_BULLET", "iid_2", -1, true)
+_add_card_to_deck("SLOW_BULLET", "iid_3", -1, true)
+_start_shot(99999)
+_draw_actions_for_shot(true)
+"#;
 
 fn main() {
     simple_logger::SimpleLogger::new().init().unwrap();
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(path).unwrap().get_vm();
+
+    vm.load(EVAL_SCRIPT).exec().unwrap();
 }

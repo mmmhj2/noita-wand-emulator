@@ -3,11 +3,12 @@
 use std::path::PathBuf;
 use mlua::Lua;
 
-use crate::lua_vm::injection::{Patcher, dofile::DofilePatcher};
+use crate::lua_vm::injection::apply_patches;
 
 mod injection;
 
 pub struct LuaVM {
+    vm: Lua
 }
 
 impl LuaVM {
@@ -19,12 +20,13 @@ impl LuaVM {
     pub fn try_new(mut path: PathBuf) -> Result<Self, anyhow::Error> {
         let lua = Lua::new();
 
-        let dofile_patcher = DofilePatcher::try_new(lua.clone())?;
-        dofile_patcher.patch(&lua.globals())?;
+        apply_patches(lua.clone())?;
 
         path.push(PathBuf::from("data/scripts/gun/gun.lua"));
         let chunk = lua.load(path);
         chunk.exec()?;
-        Ok(Self {  })
+        Ok(Self { vm: lua })
     }
+
+    pub fn get_vm(&self) -> Lua { self.vm.clone() }
 }
