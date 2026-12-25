@@ -5,76 +5,59 @@ use anyhow::anyhow;
 use mlua::{Function, Lua, chunk::Chunk};
 use crate::lua_vm::injection::PreloadPatcher;
 
-struct DofilePatcherImpl {
-    pub context: Lua,
-    // TODO: check multithreading problem
-    pub visited: RefCell<HashSet<String>>
+fn exec(ctx: &Lua, path: &str) -> mlua::Result<()> {
+    // TODO: maybe add more guards
+    let hijacked_path: PathBuf = [r".", "resources", path].iter().collect();
+    let chunk = ctx.load(hijacked_path.as_path());
+    chunk.exec()?;
+    log::info!("Loaded {} from {}", path, hijacked_path.to_string_lossy());
+    Ok(())
 }
 
-impl DofilePatcherImpl {
-    fn new(context: Lua) -> Self {
-        DofilePatcherImpl {
-            context,
-            visited: RefCell::new(HashSet::new())
-        }
+fn dofile_impl(ctx: &Lua, path: &str) -> mlua::Result<()> {
+    log::trace!("Trying to load {} with dofile", path);
+    exec(ctx, path)?;
+    Ok(())
+}
+
+fn dofile_once_impl(ctx: &Lua, path: &str, visited: &mut HashSet<String>) -> mlua::Result<()> {
+    log::trace!("Trying to load {} with dofile_once", path);
+    if !visited.contains(path) {
+        exec(ctx, path)?;
+        visited.insert(path.into());
+    } else {
+        log::trace!("Skipped loading {} due to repetition", path);
     }
 
-    fn exec(&self, path: &str) -> mlua::Result<()> {
-        // TODO: maybe add more guards
-        let hijacked_path: PathBuf = [r".", "resources", path].iter().collect();
-        let chunk = self.context.load(hijacked_path.as_path());
-        chunk.exec()?;
-        log::info!("Loaded {} from {}", path, hijacked_path.to_string_lossy());
-        Ok(())
-    }
-
-    fn dofile_impl(&self, path: &str) -> mlua::Result<()> {
-        log::trace!("Trying to load {} with dofile", path);
-        self.exec(path)?;
-        Ok(())
-    }
-    fn dofile_once_impl(&self, path: &str) -> mlua::Result<()> {
-        log::trace!("Trying to load {} with dofile_once", path);
-        if !self.visited.borrow().contains(path) {
-            self.exec(path)?;
-            self.visited.borrow_mut().insert(path.into());
-        } else {
-            log::trace!("Skipped loading {} due to repetition", path);
-        }
-
-        Ok(())
-    }
+    Ok(())
 }
 
 pub struct DofilePatcher {
-    inner: Rc<DofilePatcherImpl>,
-    dofile_func: OnceCell<Function>,
-    dofile_once_func: OnceCell<Function>,
+    dofile_func: Function,
+    dofile_once_func: Function,
 }
 
 impl DofilePatcher {
     pub fn try_new(context: Lua) -> Result<Self, anyhow::Error> {
 
-        let ret = Self {
-            inner: Rc::new(DofilePatcherImpl::new(context)),
-            dofile_func: OnceCell::new(),
-            dofile_once_func: OnceCell::new()
-        };
+        let dofile_func = context.create_function(
+            |ctx: &Lua, path: String| dofile_impl(ctx, &path)
+        )?;
+        let mut visited: HashSet<String> = HashSet::new();
+        let dofile_once_func = context.create_function_mut(
+            move |ctx: &Lua, path: String| {
+                dofile_once_impl(ctx, &path, &mut visited)
+            }
+        )?;
 
-        let inner = ret.inner.clone();
-        let dofile_func = ret.inner.context.create_function(move |_, path: String| inner.dofile_impl(&path))?;
-        let inner = ret.inner.clone();
-        let dofile_once_func = ret.inner.context.create_function( move |_, path: String| inner.dofile_once_impl(&path))?;
-        ret.dofile_func.set(dofile_func).expect("hooks should not be initialized");
-        ret.dofile_once_func.set(dofile_once_func).expect("hooks should not be initialized");
-        Ok(ret)
+        Ok(Self { dofile_func, dofile_once_func })
     }
 }
 
 impl PreloadPatcher for DofilePatcher {
     fn patch(&self, ctx: &mlua::prelude::LuaTable) -> Result<(), anyhow::Error> {
-        ctx.set("dofile", self.dofile_func.get().expect("patcher should be initialized"))?;
-        ctx.set("dofile_once", self.dofile_once_func.get().expect("patcher should be initialized"))?;
+        ctx.set("dofile", &self.dofile_func)?;
+        ctx.set("dofile_once", &self.dofile_once_func)?;
 
         Ok(())
     }
