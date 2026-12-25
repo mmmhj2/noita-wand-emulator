@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use mlua::{Function, Lua, Value, Variadic};
 
-use crate::lua_vm::injection::Patcher;
+use crate::lua_vm::injection::PreloadPatcher;
 use crate::lua_vm::table::gun_action::{self, GunAction};
 
 pub struct EmulatedHooks {
@@ -65,7 +65,7 @@ impl EmulatedHooks {
     }
 }
 
-impl Patcher for EmulatedHooks {
+impl PreloadPatcher for EmulatedHooks {
     fn patch(&self, ctx: &mlua::prelude::LuaTable) -> Result<(), anyhow::Error> {
         for (name, func) in self.hooks.iter() {
             ctx.set(name.clone(), func)?;

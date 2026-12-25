@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use mlua::Lua;
 
-use crate::lua_vm::injection::apply_patches;
+use crate::lua_vm::injection::{apply_patches_postload, apply_patches_preload};
 
 mod injection;
 mod table;
@@ -21,11 +21,14 @@ impl LuaVM {
     pub fn try_new(mut path: PathBuf) -> Result<Self, anyhow::Error> {
         let lua = Lua::new();
 
-        apply_patches(lua.clone())?;
+        apply_patches_preload(lua.clone())?;
 
         path.push(PathBuf::from("data/scripts/gun/gun.lua"));
         let chunk = lua.load(path);
         chunk.exec()?;
+
+        apply_patches_postload(lua.clone())?;
+
         Ok(Self { vm: lua })
     }
 

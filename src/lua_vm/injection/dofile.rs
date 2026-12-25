@@ -3,7 +3,7 @@
 use std::{cell::{OnceCell, RefCell}, collections::HashSet, marker::PhantomPinned, path::PathBuf, pin::{Pin, pin}, rc::Rc, sync::Arc};
 use anyhow::anyhow;
 use mlua::{Function, Lua, chunk::Chunk};
-use crate::lua_vm::injection::Patcher;
+use crate::lua_vm::injection::PreloadPatcher;
 
 struct DofilePatcherImpl {
     pub context: Lua,
@@ -71,7 +71,7 @@ impl DofilePatcher {
     }
 }
 
-impl Patcher for DofilePatcher {
+impl PreloadPatcher for DofilePatcher {
     fn patch(&self, ctx: &mlua::prelude::LuaTable) -> Result<(), anyhow::Error> {
         ctx.set("dofile", self.dofile_func.get().expect("patcher should be initialized"))?;
         ctx.set("dofile_once", self.dofile_once_func.get().expect("patcher should be initialized"))?;
