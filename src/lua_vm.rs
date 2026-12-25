@@ -6,6 +6,7 @@ use mlua::Lua;
 use crate::lua_vm::injection::apply_patches;
 
 mod injection;
+mod table;
 
 pub struct LuaVM {
     vm: Lua

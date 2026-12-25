@@ -2,16 +2,22 @@
 
 use std::collections::HashMap;
 
-use mlua::{Function, Lua};
+use mlua::{Function, Lua, Value, Variadic};
 
 use crate::lua_vm::injection::Patcher;
+use crate::lua_vm::table::gun_action::{self, GunAction};
 
 pub struct EmulatedHooks {
     hooks: HashMap<String, Function>
 }
 
-fn register_gun_action(_: &Lua, id: String) -> mlua::Result<()> {
-    log::info!("Trace: gun action {} submitted.", id);
+fn register_gun_action(_: &Lua, gun_action: GunAction) -> mlua::Result<()> {
+    log::debug!("Trace: gun action registration: {gun_action:#?}");
+    log::info!(
+        "Trace: gun action {} submitted (projectile damage: {}).",
+        gun_action.action_id,
+        gun_action.damage_projectile_add
+    );
     Ok(())
 }
 
