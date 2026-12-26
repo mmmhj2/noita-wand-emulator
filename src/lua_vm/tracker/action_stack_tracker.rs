@@ -77,10 +77,10 @@ impl ActionStackTracker {
     ) {
         let call_stack: String = self.current_state.borrow()
             .iter()
-            .map(|f| format!("\t{}", f.id))
+            .map(|f| format!(" => {}", f.id))
             .collect();
 
-        log::info!("Call stack:\n{}", call_stack);
+        log::info!("Action call stack:\n{}", call_stack);
         self.current_state.borrow_mut().push(id, recursion_level, iteration);
     }
 

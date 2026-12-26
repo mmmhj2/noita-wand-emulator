@@ -6,6 +6,7 @@ use crate::lua_vm::tracker::Tracker;
 
 mod dofile;
 mod emulated_hooks;
+mod emulated_ecs_hooks;
 mod deck_util_trampoline;
 mod deck_action_trampoline;
 mod recursion_check_trampoline;
@@ -25,6 +26,9 @@ pub fn apply_patches_preload(lua: &Lua, _tracker: &Tracker) -> Result<(), anyhow
 
     let emulated_hooks_patcher = emulated_hooks::EmulatedCallbackHooks::try_new(lua)?;
     emulated_hooks_patcher.patch(&lua.globals())?;
+
+    let emulated_ecs_hooks_patcher = emulated_ecs_hooks::EmulatedEcsHooks::try_new(lua)?;
+    emulated_ecs_hooks_patcher.patch(&lua.globals())?;
 
     Ok(())
 }
