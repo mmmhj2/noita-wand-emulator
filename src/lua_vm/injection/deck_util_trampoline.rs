@@ -32,11 +32,13 @@ impl DeckUtilTrampoline {
             .call::<()>(args)
     }
 
-    fn draw_action(lua: &Lua, instant_reload_if_empty: bool) -> mlua::Result<()> {
+    fn draw_action(lua: &Lua, instant_reload_if_empty: bool) -> mlua::Result<bool> {
         log::info!("called draw_action (instant_reload_if_empty={})", instant_reload_if_empty);
-        lua.globals()
+        let ret = lua.globals()
             .get::<Function>(Self::trampolined_name("draw_action"))?
-            .call::<()>(instant_reload_if_empty)
+            .call(instant_reload_if_empty)?;
+        log::info!("draw_action {}", if ret { "succeeded" } else { "failed" });
+        Ok(ret)
     }
 
     fn draw_actions(lua: &Lua, (how_many, instant_reload_if_empty): (i64, bool)) -> mlua::Result<()> {

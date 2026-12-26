@@ -25,7 +25,7 @@ impl DeckActionTrampoline {
         lua: &Lua,
         recursion_level: Option<i64>,
         iteration: Option<i64>
-    ) -> mlua::Result<()> {
+    ) -> mlua::Result<Option<i64>> {
         log::info!(
             "Trace: action for {} invoked (recursion_level={}, iteration={}).",
             id,
@@ -33,9 +33,9 @@ impl DeckActionTrampoline {
             iteration.unwrap_to_string(),
         );
         tracker.push(id, recursion_level, iteration);
-        old_action.call::<()>((recursion_level, iteration))?;
+        let result: Option<i64> = old_action.call((recursion_level, iteration))?;
         tracker.pop();
-        Ok(())
+        Ok(result)
     }
 }
 
