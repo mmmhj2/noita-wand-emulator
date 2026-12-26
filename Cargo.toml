@@ -13,6 +13,10 @@ thiserror = "2.0.24"
 [features]
 default = []
 
-# Disables Rust reimplementation of some Lua functions.
-# May improve consistency, at the cost of less tracing information.
-no_rust_reimpl = []
+# Enables only Rust hooks that are strictly necessary.
+# Produces minimal tracing information. Overrides thic.
+thin = []
+
+# Enables Rust reimplementation of some Lua functions.
+# Produces more tracing information, at the possible cost of consistency.
+thic = []

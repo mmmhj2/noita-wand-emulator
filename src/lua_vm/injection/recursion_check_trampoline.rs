@@ -16,7 +16,7 @@ impl RecursionCheckTrampoline {
         let id = data.get::<String>("id")?;
         let iid = data.get::<String>("inventoryitem_id").unwrap_or("<nil>".to_string());
 
-        #[cfg(feature = "no_rust_reimpl")]
+        #[cfg(not(feature = "thic"))]
         {
             use mlua::Function;
             let old_func = lua.globals().get::<Function>(Self::trampolined_name("check_recursion"))?;
@@ -30,7 +30,7 @@ impl RecursionCheckTrampoline {
             Ok(ret)
         }
 
-        #[cfg(not(feature = "no_rust_reimpl"))]
+        #[cfg(feature = "thic")]
         {
             let rec = rec.unwrap_or(0);
             let recursive = data.get::<bool>("recursive").unwrap_or(false);
