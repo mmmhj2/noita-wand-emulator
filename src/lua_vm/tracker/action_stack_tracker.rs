@@ -7,7 +7,6 @@ use crate::lua_vm::table::utils::NilToString;
 #[derive(Debug)]
 pub struct ActionStackFrame {
     pub id: String,
-    pub iid: Option<String>,
     pub recursion_level: Option<i64>,
     pub iteration: Option<i64>
 }
@@ -25,13 +24,11 @@ impl ActionStackState {
     pub fn push(
         &mut self,
         id: &str,
-        iid: Option<&str>,
         recursion_level: Option<i64>,
         iteration: Option<i64>
     ) {
         self.stack.push_back(ActionStackFrame {
             id: id.to_string(),
-            iid: iid.map(|x| x.to_string()),
             recursion_level,
             iteration
         });
@@ -41,7 +38,7 @@ impl ActionStackState {
         self.stack.pop_back()
     }
 
-    pub fn iter(&self) -> std::collections::vec_deque::Iter<ActionStackFrame> {
+    pub fn iter(&self) -> std::collections::vec_deque::Iter<'_, ActionStackFrame> {
         self.into_iter()
     }
 }
@@ -75,17 +72,16 @@ impl ActionStackTracker {
     pub fn push(
         &self,
         id: &str,
-        iid: Option<&str>,
         recursion_level: Option<i64>,
         iteration: Option<i64>
     ) {
         let call_stack: String = self.current_state.borrow()
             .iter()
-            .map(|f| format!("\t({}, {})", f.id, f.iid.clone().unwrap_to_string()))
+            .map(|f| format!("\t{}", f.id))
             .collect();
 
         log::info!("Call stack:\n{}", call_stack);
-        self.current_state.borrow_mut().push(id, iid, recursion_level, iteration);
+        self.current_state.borrow_mut().push(id, recursion_level, iteration);
     }
 
     pub fn pop(&self) {

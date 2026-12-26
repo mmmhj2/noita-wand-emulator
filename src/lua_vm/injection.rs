@@ -2,6 +2,8 @@
 
 use mlua::{Lua, Table};
 
+use crate::lua_vm::tracker::Tracker;
+
 mod dofile;
 mod emulated_hooks;
 mod deck_util_trampoline;
@@ -17,7 +19,7 @@ pub trait PostloadPatcher {
     fn patch(&self, lua: &Lua) -> Result<(), anyhow::Error>;
 }
 
-pub fn apply_patches_preload(lua: &Lua) -> Result<(), anyhow::Error> {
+pub fn apply_patches_preload(lua: &Lua, _tracker: &Tracker) -> Result<(), anyhow::Error> {
     let dofile_patcher = dofile::DofilePatcher::try_new(lua)?;
     dofile_patcher.patch(&lua.globals())?;
 
@@ -27,12 +29,12 @@ pub fn apply_patches_preload(lua: &Lua) -> Result<(), anyhow::Error> {
     Ok(())
 }
 
-pub fn apply_patches_postload(lua: &Lua) -> Result<(), anyhow::Error> {
+pub fn apply_patches_postload(lua: &Lua, tracker: &Tracker) -> Result<(), anyhow::Error> {
 
     let deck_trampoline_patcher = deck_util_trampoline::DeckUtilTrampoline::new();
     deck_trampoline_patcher.patch(lua)?;
 
-    let deck_action_trampoline_patcher = deck_action_trampoline::DeckActionTrampoline::new();
+    let deck_action_trampoline_patcher = deck_action_trampoline::DeckActionTrampoline::new(tracker);
     deck_action_trampoline_patcher.patch(lua)?;
 
     let recursion_check_trampoline_patcher = recursion_check_trampoline::RecursionCheckTrampoline::new();

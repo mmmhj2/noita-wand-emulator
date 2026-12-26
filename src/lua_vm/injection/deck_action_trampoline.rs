@@ -5,14 +5,21 @@
 
 use mlua::{Function, Lua, MultiValue, Table};
 
-use crate::lua_vm::{injection::PostloadPatcher, table::utils::NilToString};
+use crate::lua_vm::{injection::PostloadPatcher, table::utils::NilToString, tracker::{self, Tracker}};
 
-pub struct DeckActionTrampoline;
+pub struct DeckActionTrampoline {
+    tracker: Tracker
+}
 
 impl DeckActionTrampoline {
-    pub fn new() -> Self { Self }
+    pub fn new(tracker: &Tracker) -> Self {
+        Self {
+            tracker: tracker.clone()
+        }
+    }
 
     fn patched_action(
+        tracker: &Tracker,
         id: &str,
         old_action: &Function,
         lua: &Lua,
@@ -25,7 +32,10 @@ impl DeckActionTrampoline {
             recursion_level.unwrap_to_string(),
             iteration.unwrap_to_string(),
         );
-        old_action.call::<()>((recursion_level, iteration))
+        tracker.push(id, recursion_level, iteration);
+        old_action.call::<()>((recursion_level, iteration))?;
+        tracker.pop();
+        Ok(())
     }
 }
 
@@ -39,9 +49,11 @@ impl PostloadPatcher for DeckActionTrampoline {
             log::trace!("Injecting trampoline for action {}", id);
 
             let old_action = action.get::<Function>("action")?;
+            let tracker = self.tracker.clone();
             let new_action = lua.create_function(
                 move |lua: &Lua, (recursion_level, iteration): (Option<i64>, Option<i64>)| {
                     Self::patched_action(
+                        &tracker,
                         &id,
                         &old_action,
                         lua,
