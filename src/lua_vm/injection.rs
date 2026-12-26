@@ -23,7 +23,7 @@ pub fn apply_patches_preload(lua: &Lua, _tracker: &Tracker) -> Result<(), anyhow
     let dofile_patcher = dofile::DofilePatcher::try_new(lua)?;
     dofile_patcher.patch(&lua.globals())?;
 
-    let emulated_hooks_patcher = emulated_hooks::EmulatedHooks::try_new(lua)?;
+    let emulated_hooks_patcher = emulated_hooks::EmulatedCallbackHooks::try_new(lua)?;
     emulated_hooks_patcher.patch(&lua.globals())?;
 
     Ok(())
