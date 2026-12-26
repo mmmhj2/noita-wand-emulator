@@ -6,6 +6,7 @@ mod dofile;
 mod emulated_hooks;
 mod deck_util_trampoline;
 mod deck_action_trampoline;
+mod recursion_check_trampoline;
 
 pub trait PreloadPatcher {
     /// Apply patch to the Lua intepreter by mutating the global variable table.
@@ -33,6 +34,9 @@ pub fn apply_patches_postload(lua: &Lua) -> Result<(), anyhow::Error> {
 
     let deck_action_trampoline_patcher = deck_action_trampoline::DeckActionTrampoline::new();
     deck_action_trampoline_patcher.patch(lua)?;
+
+    let recursion_check_trampoline_patcher = recursion_check_trampoline::RecursionCheckTrampoline::new();
+    recursion_check_trampoline_patcher.patch(lua)?;
 
     Ok(())
 }
