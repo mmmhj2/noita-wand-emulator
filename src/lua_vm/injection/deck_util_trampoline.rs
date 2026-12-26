@@ -2,31 +2,20 @@
 
 use mlua::{Function, Lua, MultiValue};
 
-use crate::lua_vm::injection::{PostloadPatcher};
+use crate::lua_vm::injection::{PostloadPatcher, TrampolinePatcher};
 
 pub struct DeckUtilTrampoline;
 
-impl DeckUtilTrampoline {
-    pub fn new() -> Self { Self }
-
-    fn trampolined_name(name: &str) -> String {
-        let mut s = name.to_string();
+impl TrampolinePatcher for DeckUtilTrampoline {
+    fn trampolined_name(orig: &str) -> String {
+        let mut s = orig.to_string();
         s.push_str("_original_dut");
         s
     }
+}
 
-    fn generate_trampoline<F, A, R>(lua: &Lua, name: &str, interceptor: F) -> mlua::Result<()>
-    where
-        F: Fn(&Lua, A) -> mlua::Result<R> + mlua::MaybeSend + 'static,
-        A: mlua::FromLuaMulti,
-        R: mlua::IntoLuaMulti,
-    {
-        let globals = lua.globals();
-        let old_func = globals.get::<Function>(name)?;
-        let new_func = lua.create_function(interceptor)?;
-        globals.set(Self::trampolined_name(name), old_func)?;
-        globals.set(name, new_func)
-    }
+impl DeckUtilTrampoline {
+    pub fn new() -> Self { Self }
 
     fn order_deck(lua: &Lua, _: ()) -> mlua::Result<()> {
         log::info!("called order_deck");

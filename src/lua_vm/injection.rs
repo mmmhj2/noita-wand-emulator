@@ -5,6 +5,7 @@ use mlua::{Lua, Table};
 mod dofile;
 mod emulated_hooks;
 mod deck_util_trampoline;
+mod deck_action_trampoline;
 
 pub trait PreloadPatcher {
     /// Apply patch to the Lua intepreter by mutating the global variable table.
@@ -28,7 +29,28 @@ pub fn apply_patches_preload(lua: &Lua) -> Result<(), anyhow::Error> {
 pub fn apply_patches_postload(lua: &Lua) -> Result<(), anyhow::Error> {
 
     let deck_trampoline_patcher = deck_util_trampoline::DeckUtilTrampoline::new();
-    deck_trampoline_patcher.patch(&lua)?;
+    deck_trampoline_patcher.patch(lua)?;
+
+    let deck_action_trampoline_patcher = deck_action_trampoline::DeckActionTrampoline::new();
+    deck_action_trampoline_patcher.patch(lua)?;
 
     Ok(())
+}
+
+pub trait TrampolinePatcher {
+    /// Generate the trampolined name from the orignal name.
+    fn trampolined_name(orig: &str) -> String;
+
+    fn generate_trampoline<F, A, R>(lua: &Lua, name: &str, interceptor: F) -> mlua::Result<()>
+    where
+        F: Fn(&Lua, A) -> mlua::Result<R> + mlua::MaybeSend + 'static,
+        A: mlua::FromLuaMulti,
+        R: mlua::IntoLuaMulti,
+    {
+        let globals = lua.globals();
+        let old_func = globals.get::<mlua::Function>(name)?;
+        let new_func = lua.create_function(interceptor)?;
+        globals.set(Self::trampolined_name(name), old_func)?;
+        globals.set(name, new_func)
+    }
 }
