@@ -16,20 +16,37 @@ impl RecursionCheckTrampoline {
         let id = data.get::<String>("id")?;
         let iid = data.get::<String>("inventoryitem_id").unwrap_or("<nil>".to_string());
 
-        let rec = rec.unwrap_or(0);
-        let recursive = data.get::<bool>("recursive").unwrap_or(false);
+        #[cfg(feature = "no_rust_reimpl")]
+        {
+            use mlua::Function;
+            let old_func = lua.globals().get::<Function>(Self::trampolined_name("check_recursion"))?;
+            let ret = old_func.call::<i64>((data, rec))?;
 
-        if recursive {
-            if rec >= lua.globals().get::<i64>("recursion_limit")? {
-                log::info!("Trace: recursion check for {} (iid={}, rec={}) failed.", id, iid, rec);
-                Ok(-1)
+            if ret < 0 {
+                log::info!("Trace: recursion check for {} (iid={}, rec={}) failed.", id, iid, rec.unwrap_or(0));
             } else {
-                log::info!("Trace: recursion check for {} (iid={}, rec={}) succeeded.", id, iid, rec);
-                Ok(rec + 1)
+                log::info!("Trace: recursion check for {} (iid={}, rec={}) succeeded.", id, iid, rec.unwrap_or(0));
             }
-        } else {
-            log::info!("Trace: recursion check for {} ({}) skipped due to not being recursive", id, iid);
-            Ok(rec)
+            Ok(ret)
+        }
+
+        #[cfg(not(feature = "no_rust_reimpl"))]
+        {
+            let rec = rec.unwrap_or(0);
+            let recursive = data.get::<bool>("recursive").unwrap_or(false);
+
+            if recursive {
+                if rec >= lua.globals().get::<i64>("recursion_limit")? {
+                    log::info!("Trace: recursion check for {} (iid={}, rec={}) failed.", id, iid, rec);
+                    Ok(-1)
+                } else {
+                    log::info!("Trace: recursion check for {} (iid={}, rec={}) succeeded.", id, iid, rec);
+                    Ok(rec + 1)
+                }
+            } else {
+                log::info!("Trace: recursion check for {} ({}) skipped due to not being recursive", id, iid);
+                Ok(rec)
+            }
         }
     }
 }
