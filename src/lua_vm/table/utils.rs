@@ -2,7 +2,6 @@
 
 use mlua::Value;
 
-
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LuaDecodeError {
     #[error("expected {expected} arguments, got {actual}")]
@@ -137,3 +136,17 @@ impl LuaArguments<'_> {
     }
 }
 
+pub trait NilToString {
+    /// Unwraps a Lua nil-able type to its string representation, replacing
+    /// `nil` value by `<nil>` string.
+    fn unwrap_to_string(self) -> String;
+}
+
+impl<T> NilToString for Option<T> where T: ToString + mlua::FromLua {
+    fn unwrap_to_string(self) -> String {
+        match self {
+            Some(t) => t.to_string(),
+            None => "<nil>".to_string(),
+        }
+    }
+}

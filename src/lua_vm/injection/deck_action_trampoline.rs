@@ -5,15 +5,9 @@
 
 use mlua::{Function, Lua, MultiValue, Table};
 
-use crate::lua_vm::injection::PostloadPatcher;
+use crate::lua_vm::{injection::PostloadPatcher, table::utils::NilToString};
 
 pub struct DeckActionTrampoline;
-
-const WATCHED_TABLE_NAMES: [&'static str; 3] = [
-    "deck",
-    "hand",
-    "discard"
-];
 
 impl DeckActionTrampoline {
     pub fn new() -> Self { Self }
@@ -28,8 +22,8 @@ impl DeckActionTrampoline {
         log::info!(
             "Trace: action for {} invoked (recursion_level={}, iteration={}).",
             id,
-            recursion_level.map_or("<nil>".to_string(), |x| x.to_string()),
-            iteration.map_or("<nil>".to_string(), |x| x.to_string()),
+            recursion_level.unwrap_to_string(),
+            iteration.unwrap_to_string(),
         );
         old_action.call::<()>((recursion_level, iteration))
     }
