@@ -40,7 +40,14 @@ impl DeckUtilTrampoline {
     }
 
     fn draw_actions(lua: &Lua, (how_many, instant_reload_if_empty): (i64, bool)) -> mlua::Result<()> {
-        log::info!("called draw_actions (how_many={}, instant_reload_if_empty={})", how_many, instant_reload_if_empty);
+        let dont_draw_actions = lua.globals()
+            .get::<bool>("dont_draw_actions").expect("dont_draw_actions should exist");
+
+        log::info!(
+            "called draw_actions (how_many={}, instant_reload_if_empty={}), dont_draw_actions={}",
+            how_many, instant_reload_if_empty, dont_draw_actions
+        );
+
         lua.globals()
             .get::<Function>(Self::trampolined_name("draw_actions"))?
             .call::<()>((how_many, instant_reload_if_empty))
