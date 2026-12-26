@@ -57,6 +57,25 @@ impl EmulatedHooks {
             Ok(())
         })?);
 
+        // Triggers
+        hooks.insert("BeginTriggerTimer".to_string(), context.create_function(|_, frames: i64| {
+            log::info!("Trace: timer trigger ({} frames) has begun.", frames);
+            Ok(())
+        })?);
+        hooks.insert("BeginTriggerHitWorld".to_string(), context.create_function(|_, _: ()| {
+            log::info!("Trace: trigger has begun.");
+            Ok(())
+        })?);
+        hooks.insert("BeginTriggerDeath".to_string(), context.create_function(|_, _: ()| {
+            log::info!("Trace: death trigger has begun.");
+            Ok(())
+        })?);
+        hooks.insert("EndTrigger".to_string(), context.create_function(|_, _: ()| {
+            log::info!("Trace: trigger ended.");
+            Ok(())
+        })?);
+        
+
         hooks.insert("RegisterGunAction".to_string(), context.create_function(register_gun_action)?);
         hooks.insert("RegisterGunShotEffects".to_string(), context.create_function(register_gun_shot_effects)?);
         hooks.insert("SetProjectileConfigs".to_string(), context.create_function(set_projectile_configs)?);
