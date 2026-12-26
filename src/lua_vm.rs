@@ -7,6 +7,7 @@ use crate::lua_vm::injection::{apply_patches_postload, apply_patches_preload};
 
 mod injection;
 mod table;
+mod tracker;
 
 pub struct LuaVM {
     vm: Lua
