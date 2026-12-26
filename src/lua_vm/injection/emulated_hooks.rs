@@ -33,7 +33,7 @@ fn set_projectile_configs(_: &Lua, _: ()) -> mlua::Result<()> {
 }
 
 impl EmulatedHooks {
-    pub fn try_new(context: Lua) -> Result<Self, anyhow::Error> {
+    pub fn try_new(context: &Lua) -> Result<Self, anyhow::Error> {
         let mut hooks = HashMap::new();
 
         hooks.insert("OnActionPlayed".to_string(), context.create_function(|_, id: String| {

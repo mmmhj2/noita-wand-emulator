@@ -38,7 +38,7 @@ pub struct DofilePatcher {
 }
 
 impl DofilePatcher {
-    pub fn try_new(context: Lua) -> Result<Self, anyhow::Error> {
+    pub fn try_new(context: &Lua) -> Result<Self, anyhow::Error> {
 
         let dofile_func = context.create_function(
             |ctx: &Lua, path: String| dofile_impl(ctx, &path)

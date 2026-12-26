@@ -21,13 +21,13 @@ impl LuaVM {
     pub fn try_new(mut path: PathBuf) -> Result<Self, anyhow::Error> {
         let lua = Lua::new();
 
-        apply_patches_preload(lua.clone())?;
+        apply_patches_preload(&lua)?;
 
         path.push(PathBuf::from("data/scripts/gun/gun.lua"));
         let chunk = lua.load(path);
         chunk.exec()?;
 
-        apply_patches_postload(lua.clone())?;
+        apply_patches_postload(&lua)?;
 
         Ok(Self { vm: lua })
     }
