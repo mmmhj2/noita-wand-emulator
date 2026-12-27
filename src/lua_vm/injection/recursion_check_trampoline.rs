@@ -2,7 +2,7 @@
 
 use mlua::{Lua, Table};
 
-use crate::lua_vm::injection::{PostloadPatcher, TrampolinePatcher};
+use crate::lua_vm::{injection::{PostloadPatcher, TrampolinePatcher}, table::utils::NilToString};
 
 pub struct RecursionCheckTrampoline;
 
@@ -11,10 +11,16 @@ impl RecursionCheckTrampoline {
 
     fn check_recursion(
         lua: &Lua,
-        (data, rec): (Table, Option<i64>)
+        (data, rec): (Option<Table>, Option<i64>)
     ) -> mlua::Result<i64> {
-        let id = data.get::<String>("id")?;
-        let iid = data.get::<String>("inventoryitem_id").unwrap_or("<nil>".to_string());
+        let (id, iid) = match data.as_ref() {
+            Some(data) => (
+                data.get::<String>("id")?,
+                data.get::<Option<i64>>("inventoryitem_id")?
+                    .unwrap_to_string(),
+            ),
+            None => ("<nil>".to_string(), "<nil>".to_string()),
+        };
 
         #[cfg(not(feature = "thic"))]
         {
@@ -33,7 +39,11 @@ impl RecursionCheckTrampoline {
         #[cfg(feature = "thic")]
         {
             let rec = rec.unwrap_or(0);
-            let recursive = data.get::<bool>("recursive").unwrap_or(false);
+            let recursive = data
+                .map_or(false, 
+                    |t| t.get::<bool>("recursive").unwrap_or(false)
+                );
+                
 
             if recursive {
                 if rec >= lua.globals().get::<i64>("recursion_limit")? {
