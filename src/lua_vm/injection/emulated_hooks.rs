@@ -11,7 +11,7 @@ pub struct EmulatedCallbackHooks {
 }
 
 fn register_gun_action(_: &Lua, gun_action: GunAction) -> mlua::Result<()> {
-    log::debug!("Callback: gun action registration: {gun_action:#?}");
+    log::debug!("CB RegisterGunAction: gun action registration: {gun_action:#?}");
     log::info!(
         "Trace: gun action {} submitted (projectile damage: {}).",
         gun_action.action_id,
@@ -21,13 +21,13 @@ fn register_gun_action(_: &Lua, gun_action: GunAction) -> mlua::Result<()> {
 }
 
 fn register_gun_shot_effects(_: &Lua, recoil_knockback: i32) -> mlua::Result<()> {
-    log::info!("Callback: gun shot effects with knockback {} submitted", recoil_knockback);
+    log::info!("CB RegisterGunShotEffects: gun shot effects with knockback {} submitted", recoil_knockback);
     Ok(())
 }
 
 /// Functionality of this method is currently unknown. API reference is empty.
 fn set_projectile_configs(_: &Lua, _: ()) -> mlua::Result<()> {
-    log::trace!("Callback: projectile configs set.");
+    log::trace!("CB SetProjectileConfigs: projectile configs set.");
     Ok(())
 }
 
@@ -46,7 +46,7 @@ fn action_uses_remaining_changed(
      * ```
      * This function may not be very important.
      */
-    log::info!("Callback: attempted to set remaining uses of item {} to {}", inventoryitem_id, uses_remaining);
+    log::info!("CB ActionUsesRemainingChanged: attempted to set remaining uses of item {} to {}", inventoryitem_id, uses_remaining);
     Ok(false)
 }
 
@@ -55,7 +55,7 @@ macro_rules! generate_callback {
         (
             $callback_name,
             $context.create_function(|_, $($args)*| {
-                log::info!($($log_args)*);
+                log::info!("CB {}: {}", $callback_name, format!($($log_args)*));
                 Ok(())
             })?
         )
