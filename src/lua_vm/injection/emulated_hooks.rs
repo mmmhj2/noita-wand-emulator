@@ -103,7 +103,7 @@ impl EmulatedCallbackHooks {
             ),
             generate_callback!(
                 context;
-                "LogAction";
+                "LogAction";                // Used only when `use_game_log` is set to true
                 [action_name: String];
                 ["Callback: action {} logged.", action_name]
             ),

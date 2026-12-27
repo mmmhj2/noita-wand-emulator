@@ -33,11 +33,24 @@ impl DeckUtilTrampoline {
     }
 
     fn draw_action(lua: &Lua, instant_reload_if_empty: bool) -> mlua::Result<bool> {
+        let mana = lua.globals()
+            .get::<f64>("mana")
+            .expect("mana should present");
+
         log::info!("called draw_action (instant_reload_if_empty={})", instant_reload_if_empty);
         let ret = lua.globals()
             .get::<Function>(Self::trampolined_name("draw_action"))?
             .call(instant_reload_if_empty)?;
-        log::info!("draw_action {}", if ret { "succeeded" } else { "failed" });
+
+        let new_mana = lua.globals()
+            .get::<f64>("mana")
+            .expect("mana should present");
+
+        log::info!(
+            "draw_action {} (mana: {} -> {})",
+            if ret { "succeeded" } else { "failed" },
+            mana, new_mana
+        );
         Ok(ret)
     }
 

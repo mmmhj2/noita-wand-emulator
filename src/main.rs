@@ -2,24 +2,27 @@ use std::path::PathBuf;
 
 use mlua::Table;
 
-mod lua_vm;
+use crate::driver::{Driver, Spell};
 
-const EVAL_SCRIPT : &str = r#"
-state_from_game = {}
-ConfigGunActionInfo_Init(state_from_game)
-_add_card_to_deck("BURST_2", 0, -1, true)
-_add_card_to_deck("DIVIDE_10", 1, -1, true)
-_add_card_to_deck("DIVIDE_10", 2, -1, true)
-_add_card_to_deck("DIVIDE_4", 3, -1, true)
-_add_card_to_deck("DIVIDE_2", 4, -1, true)
-_add_card_to_deck("ADD_TRIGGER", 5, -1, true)
-_add_card_to_deck("DAMAGE", 6, -1, true)
-_add_card_to_deck("DAMAGE", 7, -1, true)
-_add_card_to_deck("BLOOD_MAGIC", 8, -1, true)
-_add_card_to_deck("SLOW_BULLET", 9, -1, true)
-_start_shot(99999)
+mod lua_vm;
+mod driver;
+
+const EVAL_SCRIPT : &str = r#"_start_shot(99999)
 _draw_actions_for_shot(true)
 "#;
+
+const SPELLS: [&'static str; 10] = [
+    "BURST_2",
+    "DIVIDE_10",
+    "DIVIDE_10",
+    "DIVIDE_4",
+    "DIVIDE_2",
+    "ADD_TRIGGER",
+    "DAMAGE",
+    "DAMAGE",
+    "BLOOD_MAGIC",
+    "SLOW_BULLET"
+];
 
 fn main() {
     simple_logger::SimpleLogger::new().init().unwrap();
@@ -27,5 +30,18 @@ fn main() {
     let path: PathBuf = [r".", "resources"].iter().collect();
     let vm = lua_vm::LuaVM::try_new(path).unwrap().get_vm();
 
+    let driver = Driver::new();
+    let spells: Vec<Spell> = SPELLS.iter()
+        .map(|name| Spell::new(std::borrow::Cow::Borrowed(name)))
+        .collect();
+    driver.with_spells(spells.into_iter())
+        .build_chunk(&vm)
+        .exec()
+        .unwrap();
+
     vm.load(EVAL_SCRIPT).exec().unwrap();
+
+    let mana = vm.globals().get::<f64>("mana")
+        .expect("mana should present");
+    log::info!("mana cost: {}", 99999.0-mana);
 }
