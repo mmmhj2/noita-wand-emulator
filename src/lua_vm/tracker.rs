@@ -6,6 +6,8 @@ use crate::lua_vm::tracker::action_stack_tracker::ActionStackTracker;
 
 mod action_stack_tracker;
 
+pub use action_stack_tracker::ActionStackFrame;
+
 #[derive(Debug)]
 struct TrackerImpl {
     pub stack: ActionStackTracker
@@ -25,16 +27,7 @@ impl Tracker {
         }
     }
 
-    pub fn push(
-        &self,
-        id: &str,
-        recursion_level: Option<i64>,
-        iteration: Option<i64>
-    ) {
-        self.inner.stack.push(id, recursion_level, iteration);
-    }
-
-    pub fn pop(&self) {
-        self.inner.stack.pop();
+    pub fn get_action_stack_tracker(&self) -> &ActionStackTracker {
+        &self.inner.stack
     }
 }

@@ -19,6 +19,20 @@ fn simple_trigger () {
 }
 
 #[test]
+fn trigger_burst () {
+    const SPELLS: [&'static str; 4] = [
+        "LIGHT_BULLET_TRIGGER",
+        "BURST_2",
+        "SLOW_BULLET",
+        "SLOW_BULLET"
+    ];
+
+    let path: PathBuf = [r".", "resources"].iter().collect();
+    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    common::execute_spells(&SPELLS, &vm).unwrap();
+}
+
+#[test]
 fn add_trigger() {
     const SPELLS: [&str; 3] = [
         "ADD_TRIGGER",

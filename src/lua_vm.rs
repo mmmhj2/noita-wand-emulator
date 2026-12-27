@@ -7,10 +7,11 @@ use crate::lua_vm::{injection::{apply_patches_postload, apply_patches_preload}, 
 
 mod injection;
 mod table;
-mod tracker;
+pub mod tracker;
 
 pub struct LuaVM {
-    vm: Lua
+    vm: Lua,
+    tracker: Tracker
 }
 
 impl LuaVM {
@@ -31,8 +32,9 @@ impl LuaVM {
 
         apply_patches_postload(&lua, &tracker)?;
 
-        Ok(Self { vm: lua })
+        Ok(Self { vm: lua, tracker })
     }
 
-    pub fn get_vm(&self) -> Lua { self.vm.clone() }
+    pub fn get_vm(&self) -> &Lua { &self.vm }
+    pub fn get_tracker(&self) -> &Tracker { &self.tracker }
 }
