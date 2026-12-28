@@ -32,10 +32,10 @@ impl DeckActionTrampoline {
             recursion_level.unwrap_to_string(),
             iteration.unwrap_to_string(),
         );
-        tracker.get_action_stack_tracker().push(id, recursion_level, iteration);
+        let _guard = tracker.get_action_stack_tracker().push(id, recursion_level, iteration);
+
         let result: Option<i64> = old_action.call((recursion_level, iteration))?;
-        // FIXME: pop may not be called if the above call raises error. Use RAII guard.
-        tracker.get_action_stack_tracker().pop();
+
         Ok(result)
     }
 }
