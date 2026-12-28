@@ -40,7 +40,7 @@ fn main() {
         .expect("mana should present");
     log::info!("mana cost: {}", 99999.0-mana);
 
-    vm.get_tracker().get_action_stack_tracker().traverse_call_trees(
+    vm.get_tracker().get_action_stack_tracker().get_call_tree().depth_first_traversal(
         |item: &ActionStackFrame, depth: usize| {
             println!(
                 "{}{} (rec={}, iter={})",
