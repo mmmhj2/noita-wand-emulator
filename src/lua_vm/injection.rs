@@ -34,13 +34,13 @@ pub fn apply_patches_preload(lua: &Lua, tracker: &Tracker) -> Result<(), anyhow:
 }
 
 pub fn apply_patches_postload(lua: &Lua, tracker: &Tracker) -> Result<(), anyhow::Error> {
+    let deck_action_trampoline_patcher = deck_action_trampoline::DeckActionTrampoline::new(tracker);
+    deck_action_trampoline_patcher.patch(lua)?;
+
     #[cfg(not(feature = "thin"))]
     {
         let deck_trampoline_patcher = deck_util_trampoline::DeckUtilTrampoline::new();
         deck_trampoline_patcher.patch(lua)?;
-
-        let deck_action_trampoline_patcher = deck_action_trampoline::DeckActionTrampoline::new(tracker);
-        deck_action_trampoline_patcher.patch(lua)?;
 
         let recursion_check_trampoline_patcher = recursion_check_trampoline::RecursionCheckTrampoline::new();
         recursion_check_trampoline_patcher.patch(lua)?;

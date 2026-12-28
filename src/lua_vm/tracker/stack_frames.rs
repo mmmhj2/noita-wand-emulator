@@ -23,8 +23,12 @@ pub enum TriggerStackFrame {
 }
 
 #[derive(Debug)]
+pub struct GunActionStackFrame {}
+
+#[derive(Debug)]
 pub enum StackFrame {
     Action(ActionStackFrame),
     Projectile(ProjectileStackFrame),
-    Trigger(TriggerStackFrame)
+    Trigger(TriggerStackFrame),
+    GunAction(GunActionStackFrame)
 }

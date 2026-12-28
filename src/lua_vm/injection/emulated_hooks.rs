@@ -6,19 +6,21 @@ use mlua::{Function, Lua};
 use crate::lua_vm::injection::PreloadPatcher;
 use crate::lua_vm::table::gun_action::{self, GunAction};
 use crate::lua_vm::tracker::Tracker;
-use crate::lua_vm::tracker::stack_frames::{ProjectileStackFrame, StackFrame, TriggerStackFrame};
+use crate::lua_vm::tracker::stack_frames::{GunActionStackFrame, ProjectileStackFrame, StackFrame, TriggerStackFrame};
 
 pub struct EmulatedCallbackHooks {
     hooks: Vec<(&'static str, Function)>
 }
 
-fn register_gun_action(_: &Lua, gun_action: GunAction) -> mlua::Result<()> {
+fn register_gun_action_impl(tracker: &Tracker, _: &Lua, gun_action: GunAction) -> mlua::Result<()> {
     log::debug!("CB RegisterGunAction: gun action registration: {gun_action:#?}");
     log::info!(
         "Trace: gun action {} submitted (projectile damage: {}).",
         gun_action.action_id,
         gun_action.damage_projectile_add
     );
+
+    let _ = tracker.get_action_stack_tracker().push(StackFrame::GunAction(GunActionStackFrame{}));
     Ok(())
 }
 
@@ -129,6 +131,11 @@ impl EmulatedCallbackHooks {
     pub fn try_new(context: &Lua, tracker: &Tracker) -> Result<Self, anyhow::Error> {
         
         let tracker_move = tracker.clone();
+        let register_gun_action = move |lua: &Lua, gun_action: GunAction| {
+            register_gun_action_impl(&tracker_move, lua, gun_action)
+        };
+
+        let tracker_move = tracker.clone();
         let begin_projectile = move |lua: &Lua, id: String| {
             begin_projectile_impl(&tracker_move, lua, id)
         };
@@ -189,10 +196,10 @@ impl EmulatedCallbackHooks {
                 [current_reload_time: i64];
                 ["Callback: reloading for {} frames.", current_reload_time]
             ),
-            generate_callback!(context; "RegisterGunAction"; register_gun_action),
             generate_callback!(context; "RegisterGunShotEffects"; register_gun_shot_effects),
             generate_callback!(context; "SetProjectileConfigs"; set_projectile_configs),
             generate_callback!(context; "ActionUsesRemainingChanged"; action_uses_remaining_changed),
+            ("RegisterGunAction"    , context.create_function(register_gun_action)?),
             ("BeginProjectile"      , context.create_function(begin_projectile)?),
             ("EndProjectile"        , context.create_function(end_projectile)?),
             ("BeginTriggerTimer"    , context.create_function(begin_trigger_timer)?),

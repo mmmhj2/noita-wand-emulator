@@ -10,9 +10,15 @@ mod driver;
 
 const EVAL_SCRIPT : &str = r#"_start_shot(99999)
 _draw_actions_for_shot(true)
+_start_shot(99999)
+_draw_actions_for_shot(true)
 "#;
 
-const SPELLS: [&'static str; 4] = [
+const SPELLS: [&'static str; 8] = [
+    "LIGHT_BULLET_TRIGGER",
+    "BURST_2",
+    "SLOW_BULLET",
+    "SLOW_BULLET",
     "LIGHT_BULLET_TRIGGER",
     "BURST_2",
     "SLOW_BULLET",
