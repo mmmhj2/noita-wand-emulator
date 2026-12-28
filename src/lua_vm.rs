@@ -14,6 +14,43 @@ pub struct LuaVM {
     tracker: Tracker
 }
 
+/// Extracted from `gun.lua`
+const FULL_RESET_SCRIPT: &'static str = r#"reflecting = false
+current_action = nil
+first_shot   = true
+reloading    = false
+start_reload = false
+got_projectiles = false
+state_from_game = nil
+discarded           = { }
+deck                = { }
+hand                = { }
+c                   = { }
+current_projectile  = nil
+current_reload_time =  0
+shot_effects        = { }
+active_extra_modifiers	= { }
+mana = 0.0
+state_shuffled         = false
+state_cards_drawn      = 0
+state_discarded_action = false
+state_destroyed_action = false
+playing_permanent_card = false
+use_game_log = false
+
+gun = {}
+ConfigGun_Init( gun )
+current_reload_time = gun.reload_time
+
+dont_draw_actions = false
+force_stop_draws = false
+shot_structure = {}
+recursion_limit = 2
+
+root_shot = nil
+__globaldata = nil
+"#;
+
 impl LuaVM {
     /// Falliable method to create the VM.
     /// 
@@ -33,6 +70,17 @@ impl LuaVM {
         apply_patches_postload(&lua, &tracker)?;
 
         Ok(Self { vm: lua, tracker })
+    }
+
+    /// Reset all non-constant global states in the Lua virtual machine.
+    /// 
+    /// Does not touch any Rust side states such as ECS emulators or trackers.
+    /// Keeps the action table and global functions unchanged.
+    pub fn reset_lua_global_states(&self) {
+        self.get_vm()
+            .load(FULL_RESET_SCRIPT)
+            .exec()
+            .expect("full global reset should not fail");
     }
 
     pub fn get_vm(&self) -> &Lua { &self.vm }
