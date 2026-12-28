@@ -37,10 +37,23 @@ fn add_trigger() {
     const SPELLS: [&str; 3] = [
         "ADD_TRIGGER",
         "LIGHT_BULLET",
-        "LIGHT_BULLET"
+        "SLOW_BULLET"
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
     let vm = lua_vm::LuaVM::try_new(path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
+
+    let mut found_light_bullet = false;
+    vm.get_tracker()
+        .get_action_stack_tracker()
+        .get_call_tree()
+        .depth_first_traversal_mut(|action, _depth| {
+            if action.id == "LIGHT_BULLET" {
+                found_light_bullet = true;
+            }
+        });
+    
+    // ADD_TRIGGER calls `add_projectile_x` directly, and skips the action function of LIGHT_BULLET.
+    assert!(!found_light_bullet);
 }

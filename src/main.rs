@@ -13,12 +13,13 @@ _start_shot(99999)
 _draw_actions_for_shot(true)
 "#;
 
-const SPELLS: [&'static str; 8] = [
+const SPELLS: [&'static str; 9] = [
     "LIGHT_BULLET_TRIGGER",
     "BURST_2",
     "SLOW_BULLET",
     "SLOW_BULLET",
-    "LIGHT_BULLET_TRIGGER",
+    "ADD_TRIGGER",
+    "LIGHT_BULLET",
     "BURST_2",
     "SLOW_BULLET",
     "SLOW_BULLET"
