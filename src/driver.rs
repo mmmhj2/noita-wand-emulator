@@ -91,7 +91,7 @@ mod test {
         let script = driver.with_spells(spells.into_iter())
             .build_lua_script();
         print!("{}", script);
-        assert!(script.contains("_add_card_to_deck(BLOOD_MAGIC, 1, -1, true)"));
-        assert!(script.contains("_add_card_to_deck(SLOW_BULLET, 2, -1, true)"));
+        assert!(script.contains("_add_card_to_deck(\"BLOOD_MAGIC\", 1, -1, true)"));
+        assert!(script.contains("_add_card_to_deck(\"SLOW_BULLET\", 2, -1, true)"));
     }
 }
