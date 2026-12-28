@@ -48,8 +48,8 @@ impl <T> CallTree<T> {
     /// 
     /// If current call stack is empty, this stack frame is considered as a root
     /// function and recorded.
-    pub fn pop(&mut self) {
-        self.pop_and_modify(|_| {});
+    pub fn pop(&mut self) -> &T {
+        self.pop_and_modify(|_| {})
     }
 
     /// Pop the stack frame from current call stack, and modify the stack frame.
@@ -59,7 +59,7 @@ impl <T> CallTree<T> {
     /// 
     /// Can be used if you want to record something when the called function
     /// exits.
-    pub fn pop_and_modify(&mut self, func: impl FnOnce(&mut T) -> ()) {
+    pub fn pop_and_modify(&mut self, func: impl FnOnce(&mut T) -> ()) -> &T {
         let id = self.current_stack.pop_back()
             .expect("call stack underflow");
         func(&mut self.arena.index_mut(id).data);
@@ -67,6 +67,8 @@ impl <T> CallTree<T> {
         if self.current_stack.is_empty() {
             self.roots.push(id);
         }
+
+        &self.arena.index(id).data
     }
 
     fn depth_first_traversal_internal(&self, func: &impl Fn(&T, usize) -> (), index: NodeId, depth: usize) {
