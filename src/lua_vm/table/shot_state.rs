@@ -1,4 +1,4 @@
-//! Gun action submitted to the C++ engine.
+//! Shot state submitted to the C++ engine.
 //!
 //! The Lua side is defined by `ConfigGunActionInfo_Init()` and
 //! `ConfigGunActionInfo_PassToGame()` in `gunaction_generated.lua`. The
@@ -12,10 +12,10 @@ use mlua::{FromLuaMulti, Value};
 use crate::lua_vm::table::utils::{LuaArguments, LuaDecodeError};
 
 /// Number of arguments passed by `ConfigGunActionInfo_PassToGame()`.
-pub(crate) const GUN_ACTION_ARGUMENT_COUNT: usize = 65;
+pub(crate) const SHOT_STATE_ARGUMENT_COUNT: usize = 65;
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct GunAction {
+pub struct ShotState {
     pub action_id: String,
     pub action_name: String,
     pub action_description: String,
@@ -82,8 +82,9 @@ pub struct GunAction {
     pub sound_loop_tag: String,
     pub projectile_file: String,
 }
+pub type GunAction = ShotState;
 
-impl Default for GunAction {
+impl Default for ShotState {
     fn default() -> Self {
         // Keep these in sync with ConfigGunActionInfo_Init(). In particular,
         // most zero-initialized fields are intentional, but max uses, mana,
@@ -173,7 +174,7 @@ macro_rules! decode_gun_action_fields {
     };
 }
 
-impl GunAction {
+impl ShotState {
     /// Decode one `ConfigGunActionInfo_PassToGame()` call.
     ///
     /// The positional mapping is kept next to the conversion in
@@ -181,9 +182,9 @@ impl GunAction {
     /// a value (or removed one by assigning `nil` to its table field), so the
     /// corresponding `ConfigGunActionInfo_Init()` value is used.
     pub(crate) fn from_lua_values(values: &[Value]) -> Result<Self, LuaDecodeError> {
-        if values.len() != GUN_ACTION_ARGUMENT_COUNT {
+        if values.len() != SHOT_STATE_ARGUMENT_COUNT {
             return Err(LuaDecodeError::WrongArgumentCount {
-                expected: GUN_ACTION_ARGUMENT_COUNT,
+                expected: SHOT_STATE_ARGUMENT_COUNT,
                 actual: values.len(),
             }.into());
         }
@@ -270,7 +271,7 @@ impl GunAction {
     }
 }
 
-impl FromLuaMulti for GunAction {
+impl FromLuaMulti for ShotState {
     fn from_lua_multi(mut values: mlua::prelude::LuaMultiValue, _lua: &mlua::prelude::Lua) -> mlua::prelude::LuaResult<Self> {
         let result = Self::from_lua_values(values.make_contiguous());
         result.map_err(|e| mlua::Error::external(e))
@@ -307,7 +308,7 @@ mod tests {
         captured
     }
 
-    fn pass_to_game(lua: &Lua, setup: &str) -> Result<GunAction, LuaDecodeError> {
+    fn pass_to_game(lua: &Lua, setup: &str) -> Result<ShotState, LuaDecodeError> {
         let captured = capture_generated_arguments(lua);
         let script = format!(
             r#"
@@ -323,14 +324,14 @@ mod tests {
             .borrow_mut()
             .take()
             .expect("generated Lua function did not call RegisterGunAction");
-        GunAction::from_lua_values(&values)
+        ShotState::from_lua_values(&values)
     }
 
     #[test]
     fn config_init_defaults_match_gun_action_default() {
         let lua = Lua::new();
 
-        assert_eq!(pass_to_game(&lua, "").unwrap(), GunAction::default());
+        assert_eq!(pass_to_game(&lua, "").unwrap(), ShotState::default());
     }
 
     #[test]

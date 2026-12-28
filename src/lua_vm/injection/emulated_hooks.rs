@@ -4,7 +4,7 @@
 use mlua::{Function, Lua};
 
 use crate::lua_vm::injection::PreloadPatcher;
-use crate::lua_vm::table::gun_action::{self, GunAction};
+use crate::lua_vm::table::shot_state::{self, ShotState};
 use crate::lua_vm::tracker::Tracker;
 use crate::lua_vm::tracker::stack_frames::{GunActionStackFrame, ProjectileStackFrame, StackFrame, TriggerStackFrame};
 
@@ -12,7 +12,7 @@ pub struct EmulatedCallbackHooks {
     hooks: Vec<(&'static str, Function)>
 }
 
-fn register_gun_action_impl(tracker: &Tracker, _: &Lua, gun_action: GunAction) -> mlua::Result<()> {
+fn register_gun_action_impl(tracker: &Tracker, _: &Lua, gun_action: ShotState) -> mlua::Result<()> {
     log::debug!("CB RegisterGunAction: gun action registration: {gun_action:#?}");
     log::info!(
         "Trace: gun action {} submitted (projectile damage: {}).",
@@ -131,7 +131,7 @@ impl EmulatedCallbackHooks {
     pub fn try_new(context: &Lua, tracker: &Tracker) -> Result<Self, anyhow::Error> {
         
         let tracker_move = tracker.clone();
-        let register_gun_action = move |lua: &Lua, gun_action: GunAction| {
+        let register_gun_action = move |lua: &Lua, gun_action: ShotState| {
             register_gun_action_impl(&tracker_move, lua, gun_action)
         };
 

@@ -1,4 +1,4 @@
 //! Table data types for Lua interop.
 
-pub mod gun_action;
+pub mod shot_state;
 pub mod utils;
