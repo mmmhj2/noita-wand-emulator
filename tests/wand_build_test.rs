@@ -28,7 +28,6 @@ fn add_trigger_failure() {
 
 /// https://noita.wiki.gg/wiki/Expert_Guide:_High_Damage_Wands#Spell_Duplication
 #[test]
-#[should_panic(expected = "EntityInflictDamage")]
 fn spell_duplication() {
     const SPELLS: [&'static str; 11] = [
         "TAU",
@@ -51,7 +50,6 @@ fn spell_duplication() {
 
 /// https://noita.wiki.gg/wiki/Expert_Guide:_High_Damage_Wands#Wand_Refresh
 #[test]
-#[should_panic(expected = "EntityInflictDamage")]
 fn wand_refresh() {
     const SPELLS: [&'static str; 13] = [
         "TAU",

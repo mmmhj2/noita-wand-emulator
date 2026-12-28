@@ -22,7 +22,7 @@
 
 use std::sync::Arc;
 
-use mlua::{Function, Lua, Table};
+use mlua::{Function, Lua, MultiValue, Table};
 
 use crate::lua_vm::injection::PreloadPatcher;
 
@@ -116,7 +116,7 @@ impl EmulatedEcsInner {
         Self { wallet_component: Default::default(), damage_model_component: Default::default() }
     }
 
-    pub fn entity_get_first_component(
+    fn entity_get_first_component(
         _: &Lua, (eid, name): (EntityId, String)
     ) -> mlua::Result<Option<ComponentId>> {
         if eid != UPDATED_ENTITY_ID {
@@ -134,7 +134,7 @@ impl EmulatedEcsInner {
         }
     }
 
-    pub fn entity_get_component(
+    fn entity_get_component(
         lua: &Lua, (eid, name): (EntityId, String)
     ) -> mlua::Result<Option<Vec<ComponentId>>> {
         Self::entity_get_first_component(lua, (eid, name))
@@ -143,7 +143,7 @@ impl EmulatedEcsInner {
             )
     }
 
-    pub fn component_get_value_2(
+    fn component_get_value_2(
         &self, _: &Lua, (cid, name): (ComponentId, String)
     ) -> mlua::Result<Option<f64>> {
         Ok(match cid {
@@ -156,7 +156,7 @@ impl EmulatedEcsInner {
         })
     }
 
-    pub fn component_get_value_float(
+    fn component_get_value_float(
         &self, lua: &Lua, (cid, name): (ComponentId, String)
     ) -> mlua::Result<mlua::Value> {
         self.component_get_value_2(lua, (cid, name))
@@ -166,11 +166,19 @@ impl EmulatedEcsInner {
             })
     }
 
-    pub fn component_set_value_2(
+    fn component_set_value_2(
         &self, _: &Lua, (cid, name, v): (ComponentId, String, mlua::MultiValue)
     ) -> mlua::Result<()> {
         // We don't actually set any value for now. Logging is sufficent.
         log::info!("attempting to set {} to {:?} for component {}", name, v, cid);
+        Ok(())
+    }
+
+    fn entity_inflict_damage(
+        &self, _: &Lua, (eid, amount, damage_type, _args): (i64, f64, String, MultiValue)
+    ) -> mlua::Result<()> {
+        // Again, no actual damage is inflicted
+        log::info!("attempting to inflict {} ({}) damage to {}", amount, damage_type, eid);
         Ok(())
     }
 }
@@ -185,13 +193,21 @@ impl EmulatedEcsHooks {
         let inner: Arc<EmulatedEcsInner> = EmulatedEcsInner::new().into();
 
         let inner_moved = inner.clone();
-        let component_get_value_2 =  move |lua: &Lua, (cid, name): (ComponentId, String)| {
+        let component_get_value_2 =  
+            move |lua: &Lua, (cid, name): (ComponentId, String)| {
             inner_moved.component_get_value_2(lua, (cid, name))
         };
 
         let inner_moved = inner.clone();
-        let component_set_value_2 = move |lua: &Lua, (cid, name, v): (ComponentId, String, mlua::MultiValue)| {
+        let component_set_value_2 = 
+            move |lua: &Lua, (cid, name, v): (ComponentId, String, mlua::MultiValue)| {
             inner_moved.component_set_value_2(lua, (cid, name, v))
+        };
+
+        let inner_moved = inner.clone();
+        let entity_inflict_damage =
+            move |lua: &Lua, (eid, amount, damage_type, args): (i64, f64, String, MultiValue)| {
+            inner_moved.entity_inflict_damage(lua, (eid, amount, damage_type, args))
         };
 
         let funcs = vec![
@@ -218,6 +234,10 @@ impl EmulatedEcsHooks {
             (
                 "ComponentGetValue2",
                 lua.create_function(component_get_value_2)?
+            ),
+            (
+                "EntityInflictDamage",
+                lua.create_function(entity_inflict_damage)?
             )
         ];
 
