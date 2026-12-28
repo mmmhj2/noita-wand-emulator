@@ -10,25 +10,25 @@ pub struct ActionStackFrame {
 
 /// Stack frame for projectiles
 #[derive(Debug)]
-pub struct ProjectileStackFrame {
+pub struct ProjectileSpawnStackFrame {
     pub file: String
 }
 
 /// Stack frame for triggers
 #[derive(Debug)]
-pub enum TriggerStackFrame {
+pub enum ProjectileStateGroupStackFrame {
     Timer(i64),
     HitWorld,
-    Death
+    Death,
+    Initial
 }
 
 #[derive(Debug)]
-pub struct GunActionStackFrame {}
+pub struct ProjectileStateStackFrame {}
 
 #[derive(Debug)]
-pub enum StackFrame {
-    Action(ActionStackFrame),
-    Projectile(ProjectileStackFrame),
-    Trigger(TriggerStackFrame),
-    GunAction(GunActionStackFrame)
+pub enum ProjectileStackFrame {
+    ProjectileSpawn(ProjectileSpawnStackFrame),
+    ProjectileStateGroup(ProjectileStateGroupStackFrame),
+    ProjectileState(ProjectileStateStackFrame)
 }

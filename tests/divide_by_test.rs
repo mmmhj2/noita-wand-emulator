@@ -1,7 +1,7 @@
 //! tests for divide-by chains
 
 use std::path::PathBuf;
-use noita_rust_intepreter::lua_vm::{self, tracker::stack_frames::StackFrame::Projectile};
+use noita_rust_intepreter::lua_vm::{self, tracker::stack_frames::ProjectileStackFrame::ProjectileSpawn};
 
 mod common;
 
@@ -20,10 +20,10 @@ fn divide_by_chain_4_10_2() {
 
     let mut projectile_counter = 0usize;
     vm.get_tracker()
-        .get_action_stack_tracker()
+        .get_projectile_stack_tracker()
         .get_call_tree()
         .depth_first_traversal_mut(|item, _depth| {
-            if matches!(item, Projectile(..)) {
+            if matches!(item, ProjectileSpawn(..)) {
                 projectile_counter += 1;
             }
         });
@@ -46,10 +46,10 @@ fn divide_by_chain_4_10_2_4() {
 
     let mut projectile_counter = 0usize;
     vm.get_tracker()
-        .get_action_stack_tracker()
+        .get_projectile_stack_tracker()
         .get_call_tree()
         .depth_first_traversal_mut(|item, _depth| {
-            if matches!(item, Projectile(..)) {
+            if matches!(item, ProjectileSpawn(..)) {
                 projectile_counter += 1;
             }
         });
@@ -71,10 +71,10 @@ fn divide_by_chain_10_10_10() {
 
     let mut projectile_counter = 0usize;
     vm.get_tracker()
-        .get_action_stack_tracker()
+        .get_projectile_stack_tracker()
         .get_call_tree()
         .depth_first_traversal_mut(|item, _depth| {
-            if matches!(item, Projectile(..)) {
+            if matches!(item, ProjectileSpawn(..)) {
                 projectile_counter += 1;
             }
         });
@@ -97,10 +97,10 @@ fn divide_by_chain_10_10_4_2() {
 
     let mut projectile_counter = 0usize;
     vm.get_tracker()
-        .get_action_stack_tracker()
+        .get_projectile_stack_tracker()
         .get_call_tree()
         .depth_first_traversal_mut(|item, _depth| {
-            if matches!(item, Projectile(..)) {
+            if matches!(item, ProjectileSpawn(..)) {
                 projectile_counter += 1;
             }
         });

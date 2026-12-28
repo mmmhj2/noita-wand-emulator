@@ -2,14 +2,14 @@
 
 use std::{cell::{Ref, RefCell}, collections::VecDeque, fmt::format, rc::{Rc, Weak}};
 
-use crate::lua_vm::tracker::{call_graph::CallTree, stack_frames::StackFrame};
+use crate::lua_vm::tracker::{call_graph::CallTree, stack_frames::{ActionStackFrame, ProjectileStackFrame}};
 
 #[derive(Debug)]
-pub struct StackTracker {
-    current_state: RefCell<CallTree<StackFrame>>
+pub struct ActionStackTracker {
+    current_state: RefCell<CallTree<ActionStackFrame>>
 }
 
-impl StackTracker {
+impl ActionStackTracker {
     pub fn new() -> Self {
         Self {
             current_state: CallTree::new().into()
@@ -22,13 +22,13 @@ impl StackTracker {
     #[must_use]
     pub fn push(
         &'_ self,
-        frame: StackFrame
-    ) -> StackTrackerGuard<'_> {
+        frame: ActionStackFrame
+    ) -> ActionStackTrackerGuard<'_> {
         self.current_state.borrow_mut().push(frame);
-        StackTrackerGuard::new(self)
+        ActionStackTrackerGuard::new(self)
     }
 
-    pub unsafe fn push_raw(&self, frame: StackFrame) {
+    pub unsafe fn push_raw(&self, frame: ActionStackFrame) {
         self.current_state.borrow_mut().push(frame);
     }
 
@@ -39,28 +39,28 @@ impl StackTracker {
         self.current_state.borrow_mut().pop();
     }
 
-    pub unsafe fn pop_with(&self, func: impl FnOnce(&StackFrame)) {
+    pub unsafe fn pop_with(&self, func: impl FnOnce(&ActionStackFrame)) {
         self.current_state.borrow_mut().pop_with(func);
     }
 
-    pub fn get_call_tree(&self) -> Ref<'_, CallTree<StackFrame>> {
+    pub fn get_call_tree(&self) -> Ref<'_, CallTree<ActionStackFrame>> {
         self.current_state.borrow()
     }
 }
 
-pub struct StackTrackerGuard<'a> {
-    tracker: &'a StackTracker
+pub struct ActionStackTrackerGuard<'a> {
+    tracker: &'a ActionStackTracker
 }
 
-impl <'a> StackTrackerGuard<'a> {
+impl <'a> ActionStackTrackerGuard<'a> {
     pub fn new(
-        tracker: &'a StackTracker
+        tracker: &'a ActionStackTracker
     ) -> Self {
         Self { tracker }
     }
 }
 
-impl <'a> Drop for StackTrackerGuard<'a> {
+impl <'a> Drop for ActionStackTrackerGuard<'a> {
     fn drop(&mut self) {
         unsafe { self.tracker.pop() };
     }

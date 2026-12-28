@@ -33,9 +33,9 @@ impl DeckActionTrampoline {
             iteration.unwrap_to_string(),
         );
         let _guard = tracker.get_action_stack_tracker().push(
-            tracker::stack_frames::StackFrame::Action( ActionStackFrame{
+            ActionStackFrame{
                 id: id.to_string(), recursion_level, iteration
-            })
+            }
         );
 
         let result: Option<i64> = old_action.call((recursion_level, iteration))?;

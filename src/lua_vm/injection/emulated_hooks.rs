@@ -6,7 +6,7 @@ use mlua::{Function, Lua};
 use crate::lua_vm::injection::PreloadPatcher;
 use crate::lua_vm::table::shot_state::{self, ShotState};
 use crate::lua_vm::tracker::Tracker;
-use crate::lua_vm::tracker::stack_frames::{GunActionStackFrame, ProjectileStackFrame, StackFrame, TriggerStackFrame};
+use crate::lua_vm::tracker::stack_frames::{ProjectileStateStackFrame, ProjectileSpawnStackFrame, ProjectileStackFrame, ProjectileStateGroupStackFrame};
 
 pub struct EmulatedCallbackHooks {
     hooks: Vec<(&'static str, Function)>
@@ -20,7 +20,7 @@ fn register_gun_action_impl(tracker: &Tracker, _: &Lua, gun_action: ShotState) -
         gun_action.damage_projectile_add
     );
 
-    let _ = tracker.get_action_stack_tracker().push(StackFrame::GunAction(GunActionStackFrame{}));
+    // let _ = tracker.get_action_stack_tracker().push(StackFrame::GunAction(GunActionStackFrame{}));
     Ok(())
 }
 
@@ -30,16 +30,17 @@ fn register_gun_shot_effects(_: &Lua, recoil_knockback: i32) -> mlua::Result<()>
 }
 
 /// Functionality of this method is currently unknown. API reference is empty.
-fn set_projectile_configs(_: &Lua, _: ()) -> mlua::Result<()> {
+fn set_projectile_configs_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
     log::trace!("CB SetProjectileConfigs: projectile configs set.");
+    let _ = tracker.get_projectile_stack_tracker().push(ProjectileStackFrame::ProjectileState(ProjectileStateStackFrame{}));
     Ok(())
 }
 
 fn begin_projectile_impl(tracker: &Tracker, _: &Lua, id: String) -> mlua::Result<()> {
     log::trace!("Callback: projectile {} has begun.", id);
     unsafe {
-        tracker.get_action_stack_tracker()
-            .push_raw(StackFrame::Projectile(ProjectileStackFrame{ file: id }));
+        tracker.get_projectile_stack_tracker()
+            .push_raw(ProjectileStackFrame::ProjectileSpawn(ProjectileSpawnStackFrame{ file: id }));
     }
     Ok(())
 }
@@ -47,8 +48,8 @@ fn begin_projectile_impl(tracker: &Tracker, _: &Lua, id: String) -> mlua::Result
 fn end_projectile_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
     log::trace!("Callback: projectile ended.");
     unsafe {
-        tracker.get_action_stack_tracker()
-            .pop_with(|frame| assert!(matches!(frame, StackFrame::Projectile(..))));
+        tracker.get_projectile_stack_tracker()
+            .pop_with(|frame| assert!(matches!(frame, ProjectileStackFrame::ProjectileSpawn(..))));
     }
     Ok(())
 }
@@ -56,8 +57,8 @@ fn end_projectile_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
 fn begin_trigger_timer_impl(tracker: &Tracker, _: &Lua, frames: i64) -> mlua::Result<()> {
     log::trace!("Callback: timer trigger ({} frames) has begun.", frames);
     unsafe {
-        tracker.get_action_stack_tracker()
-            .push_raw(StackFrame::Trigger(TriggerStackFrame::Timer(frames)));
+        tracker.get_projectile_stack_tracker()
+            .push_raw(ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::Timer(frames)));
     }
     Ok(())
 }
@@ -65,8 +66,8 @@ fn begin_trigger_timer_impl(tracker: &Tracker, _: &Lua, frames: i64) -> mlua::Re
 fn begin_trigger_hit_world_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
     log::trace!("Callback: trigger on hit has begun.");
     unsafe {
-        tracker.get_action_stack_tracker()
-            .push_raw(StackFrame::Trigger(TriggerStackFrame::HitWorld));
+        tracker.get_projectile_stack_tracker()
+            .push_raw(ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::HitWorld));
     }
     Ok(())
 }
@@ -74,8 +75,8 @@ fn begin_trigger_hit_world_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Resu
 fn begin_trigger_death_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
     log::trace!("Callback: death trigger has begun.");
     unsafe {
-        tracker.get_action_stack_tracker()
-            .push_raw(StackFrame::Trigger(TriggerStackFrame::Death));
+        tracker.get_projectile_stack_tracker()
+            .push_raw(ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::Death));
     }
     Ok(())
 }
@@ -84,8 +85,8 @@ fn end_trigger_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
     log::trace!("Callback: trigger ended.");
     unsafe {
         tracker
-            .get_action_stack_tracker()
-            .pop_with(|frame| assert!(matches!(frame, StackFrame::Trigger(..))));
+            .get_projectile_stack_tracker()
+            .pop_with(|frame| assert!(matches!(frame, ProjectileStackFrame::ProjectileStateGroup(..))));
     }
     Ok(())
 }
@@ -133,6 +134,11 @@ impl EmulatedCallbackHooks {
         let tracker_move = tracker.clone();
         let register_gun_action = move |lua: &Lua, gun_action: ShotState| {
             register_gun_action_impl(&tracker_move, lua, gun_action)
+        };
+
+        let tracker_move = tracker.clone();
+        let set_projectile_configs = move |lua: &Lua, _: ()| {
+            set_projectile_configs_impl(&tracker_move, lua, ())
         };
 
         let tracker_move = tracker.clone();
@@ -197,8 +203,8 @@ impl EmulatedCallbackHooks {
                 ["Callback: reloading for {} frames.", current_reload_time]
             ),
             generate_callback!(context; "RegisterGunShotEffects"; register_gun_shot_effects),
-            generate_callback!(context; "SetProjectileConfigs"; set_projectile_configs),
             generate_callback!(context; "ActionUsesRemainingChanged"; action_uses_remaining_changed),
+            ("SetProjectileConfigs" , context.create_function(set_projectile_configs)?),
             ("RegisterGunAction"    , context.create_function(register_gun_action)?),
             ("BeginProjectile"      , context.create_function(begin_projectile)?),
             ("EndProjectile"        , context.create_function(end_projectile)?),

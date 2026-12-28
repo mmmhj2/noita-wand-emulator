@@ -2,8 +2,7 @@ use std::path::PathBuf;
 
 use mlua::Table;
 
-use crate::driver::{Driver, Spell};
-use crate::lua_vm::tracker::stack_frames::StackFrame;
+use crate::{driver::{Driver, Spell}, lua_vm::tracker::stack_frames::{ActionStackFrame, ProjectileStackFrame}};
 
 mod lua_vm;
 mod driver;
@@ -46,13 +45,29 @@ fn main() {
         .expect("mana should present");
     log::info!("mana cost: {}", 99999.0-mana);
 
-    vm.get_tracker().get_action_stack_tracker().get_call_tree().depth_first_traversal(
-        |item: &StackFrame, depth: usize| {
-            println!(
-                "{}{:?}",
-                "\t".repeat(depth),
-                item
-            )
-        }
-    );
+    let tracker = vm.get_tracker();
+
+    tracker.get_action_stack_tracker()
+        .get_call_tree()
+        .depth_first_traversal(
+        |item: &ActionStackFrame, depth: usize| {
+                println!(
+                    "{}{:?}",
+                    "\t".repeat(depth),
+                    item
+                )
+            }
+        );
+
+    tracker.get_projectile_stack_tracker()
+        .get_call_tree()
+        .depth_first_traversal(
+            |item: &ProjectileStackFrame, depth: usize| {
+                println!(
+                    "{}{:?}",
+                    "\t".repeat(depth),
+                    item
+                )
+            }
+        );
 }
