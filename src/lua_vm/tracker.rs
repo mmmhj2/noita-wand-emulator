@@ -6,9 +6,6 @@ use crate::lua_vm::tracker::{action_stack_tracker::ActionStackTracker, projectil
 
 mod action_stack_tracker;
 mod projectile_stack_tracker;
-mod call_graph;
-
-pub mod stack_frames;
 
 #[derive(Debug)]
 struct TrackerImpl {

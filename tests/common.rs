@@ -1,4 +1,4 @@
-use noita_rust_intepreter::{driver::{Driver, Spell}, lua_vm::{LuaVM, tracker::stack_frames::{ActionStackFrame, ProjectileStackFrame}}};
+use noita_rust_intepreter::{driver::{Driver, Spell}, lua_vm::LuaVM, utils::call_graph::stack_frames::ActionStackFrame};
 
 const EVAL_SCRIPT : &str = r#"_start_shot(99999)
 _draw_actions_for_shot(true)

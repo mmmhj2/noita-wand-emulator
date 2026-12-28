@@ -3,9 +3,9 @@
 //! Lua 5.1 does not support patching `table.insert()` etc. as they don't respect
 //! metatable methods. We patch `action` calls instead to record decks.
 
-use mlua::{Function, Lua, MultiValue, Table};
+use mlua::{Function, Lua, Table};
 
-use crate::lua_vm::{injection::PostloadPatcher, table::utils::NilToString, tracker::{self, Tracker, stack_frames::ActionStackFrame}};
+use crate::{lua_vm::{injection::PostloadPatcher, tracker::Tracker}, utils::{call_graph::stack_frames::ActionStackFrame, table::utils::NilToString}};
 
 pub struct DeckActionTrampoline {
     tracker: Tracker

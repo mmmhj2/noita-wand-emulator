@@ -2,7 +2,7 @@
 
 use mlua::{Function, Lua};
 
-use crate::lua_vm::{injection::{PostloadPatcher, TrampolinePatcher}, tracker::{Tracker, stack_frames::{ProjectileStackFrame::ProjectileStateGroup, ProjectileStateGroupStackFrame::Initial}}};
+use crate::{lua_vm::{injection::{PostloadPatcher, TrampolinePatcher}, tracker::Tracker}, utils::call_graph::stack_frames::{ProjectileStackFrame::ProjectileStateGroup, ProjectileStateGroupStackFrame::Initial}};
 
 pub struct EngineFunctionTrampoline {
     tracker: Tracker

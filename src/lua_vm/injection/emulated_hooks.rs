@@ -4,9 +4,9 @@
 use mlua::{Function, Lua};
 
 use crate::lua_vm::injection::PreloadPatcher;
-use crate::lua_vm::table::shot_state::{self, ShotState};
 use crate::lua_vm::tracker::Tracker;
-use crate::lua_vm::tracker::stack_frames::{ProjectileStateStackFrame, ProjectileSpawnStackFrame, ProjectileStackFrame, ProjectileStateGroupStackFrame};
+use crate::utils::call_graph::stack_frames::{ProjectileSpawnStackFrame, ProjectileStackFrame, ProjectileStateGroupStackFrame, ProjectileStateStackFrame};
+use crate::utils::table::shot_state::ShotState;
 
 pub struct EmulatedCallbackHooks {
     hooks: Vec<(&'static str, Function)>

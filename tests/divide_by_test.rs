@@ -1,7 +1,7 @@
 //! tests for divide-by chains
 
 use std::path::PathBuf;
-use noita_rust_intepreter::lua_vm::{self, tracker::stack_frames::ProjectileStackFrame::ProjectileSpawn};
+use noita_rust_intepreter::{lua_vm, utils::call_graph::stack_frames::ProjectileStackFrame::ProjectileSpawn};
 
 mod common;
 

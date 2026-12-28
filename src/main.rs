@@ -1,11 +1,10 @@
 use std::path::PathBuf;
 
-use mlua::Table;
-
-use crate::{driver::{Driver, Spell}, lua_vm::tracker::stack_frames::{ActionStackFrame, ProjectileStackFrame}};
+use crate::{driver::{Driver, Spell}, utils::call_graph::stack_frames::{ActionStackFrame, ProjectileStackFrame}};
 
 mod lua_vm;
 mod driver;
+mod utils;
 
 const EVAL_SCRIPT : &str = r#"_start_shot(99999)
 _draw_actions_for_shot(true)

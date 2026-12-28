@@ -2,7 +2,7 @@
 
 use std::{cell::{Ref, RefCell}, collections::VecDeque, fmt::format, rc::{Rc, Weak}};
 
-use crate::lua_vm::tracker::{call_graph::CallTree, stack_frames::{ActionStackFrame, ProjectileStackFrame}};
+use crate::utils::call_graph::{call_tree::CallTree, stack_frames::ActionStackFrame};
 
 #[derive(Debug)]
 pub struct ActionStackTracker {

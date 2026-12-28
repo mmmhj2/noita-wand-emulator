@@ -2,7 +2,7 @@
 
 use std::cell::{Ref, RefCell};
 
-use crate::lua_vm::tracker::{call_graph::CallTree, stack_frames::ProjectileStackFrame};
+use crate::utils::call_graph::{call_tree::CallTree, stack_frames::ProjectileStackFrame};
 
 #[derive(Debug)]
 pub struct ProjectileStackTracker {

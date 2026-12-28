@@ -2,7 +2,7 @@
 
 use mlua::{Lua, Table};
 
-use crate::lua_vm::{injection::{PostloadPatcher, TrampolinePatcher}, table::utils::NilToString};
+use crate::{lua_vm::{injection::{PostloadPatcher, TrampolinePatcher}}, utils::table::utils::NilToString};
 
 pub struct RecursionCheckTrampoline;
 

@@ -9,7 +9,7 @@
 
 use mlua::{FromLuaMulti, Value};
 
-use crate::lua_vm::table::utils::{LuaArguments, LuaDecodeError};
+use crate::utils::table::utils::{LuaArguments, LuaDecodeError};
 
 /// Number of arguments passed by `ConfigGunActionInfo_PassToGame()`.
 pub(crate) const SHOT_STATE_ARGUMENT_COUNT: usize = 65;
