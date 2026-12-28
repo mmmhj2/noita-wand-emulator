@@ -20,11 +20,11 @@ pub trait PostloadPatcher {
     fn patch(&self, lua: &Lua) -> Result<(), anyhow::Error>;
 }
 
-pub fn apply_patches_preload(lua: &Lua, _tracker: &Tracker) -> Result<(), anyhow::Error> {
+pub fn apply_patches_preload(lua: &Lua, tracker: &Tracker) -> Result<(), anyhow::Error> {
     let dofile_patcher = dofile::DofilePatcher::try_new(lua)?;
     dofile_patcher.patch(&lua.globals())?;
 
-    let emulated_hooks_patcher = emulated_hooks::EmulatedCallbackHooks::try_new(lua)?;
+    let emulated_hooks_patcher = emulated_hooks::EmulatedCallbackHooks::try_new(lua, tracker)?;
     emulated_hooks_patcher.patch(&lua.globals())?;
 
     let emulated_ecs_hooks_patcher = emulated_ecs_hooks::EmulatedEcsHooks::try_new(lua)?;

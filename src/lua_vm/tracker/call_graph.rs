@@ -49,7 +49,26 @@ impl <T> CallTree<T> {
     /// If current call stack is empty, this stack frame is considered as a root
     /// function and recorded.
     pub fn pop(&mut self) -> &T {
-        self.pop_and_modify(|_| {})
+        let id = self.current_stack.pop_back()
+            .expect("call stack underflow");
+
+        if self.current_stack.is_empty() {
+            self.roots.push(id);
+        }
+
+        &self.arena.index(id).data
+    }
+
+    pub fn pop_with(&mut self, func: impl FnOnce(&T) -> ()) -> &T {
+        let id = self.current_stack.pop_back()
+            .expect("call stack underflow");
+        func(&self.arena.index(id).data);
+
+        if self.current_stack.is_empty() {
+            self.roots.push(id);
+        }
+
+        &self.arena.index(id).data
     }
 
     /// Pop the stack frame from current call stack, and modify the stack frame.

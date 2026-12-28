@@ -14,17 +14,12 @@ pub struct ProjectileStackFrame {
     pub file: String
 }
 
-#[derive(Debug)]
-pub enum TriggerType {
-    Timer(i64),
-    OnHit,
-    Death
-}
-
 /// Stack frame for triggers
 #[derive(Debug)]
-pub struct TriggerStackFrame {
-    pub trigger_type: TriggerType
+pub enum TriggerStackFrame {
+    Timer(i64),
+    HitWorld,
+    Death
 }
 
 #[derive(Debug)]

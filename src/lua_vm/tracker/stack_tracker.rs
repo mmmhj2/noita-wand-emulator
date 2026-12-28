@@ -28,11 +28,19 @@ impl StackTracker {
         StackTrackerGuard::new(self)
     }
 
+    pub unsafe fn push_raw(&self, frame: StackFrame) {
+        self.current_state.borrow_mut().push(frame);
+    }
+
     /// Pop the item from the action stack.
     /// 
     /// If current action is the root action, its call tree will be saved
-    pub fn pop(&self) {
+    pub unsafe fn pop(&self) {
         self.current_state.borrow_mut().pop();
+    }
+
+    pub unsafe fn pop_with(&self, func: impl FnOnce(&StackFrame)) {
+        self.current_state.borrow_mut().pop_with(func);
     }
 
     pub fn get_call_tree(&self) -> Ref<'_, CallTree<StackFrame>> {
@@ -54,6 +62,6 @@ impl <'a> StackTrackerGuard<'a> {
 
 impl <'a> Drop for StackTrackerGuard<'a> {
     fn drop(&mut self) {
-        self.tracker.pop();
+        unsafe { self.tracker.pop() };
     }
 }

@@ -5,6 +5,8 @@ use mlua::{Function, Lua};
 
 use crate::lua_vm::injection::PreloadPatcher;
 use crate::lua_vm::table::gun_action::{self, GunAction};
+use crate::lua_vm::tracker::Tracker;
+use crate::lua_vm::tracker::stack_frames::{ProjectileStackFrame, StackFrame, TriggerStackFrame};
 
 pub struct EmulatedCallbackHooks {
     hooks: Vec<(&'static str, Function)>
@@ -28,6 +30,61 @@ fn register_gun_shot_effects(_: &Lua, recoil_knockback: i32) -> mlua::Result<()>
 /// Functionality of this method is currently unknown. API reference is empty.
 fn set_projectile_configs(_: &Lua, _: ()) -> mlua::Result<()> {
     log::trace!("CB SetProjectileConfigs: projectile configs set.");
+    Ok(())
+}
+
+fn begin_projectile_impl(tracker: &Tracker, _: &Lua, id: String) -> mlua::Result<()> {
+    log::trace!("Callback: projectile {} has begun.", id);
+    unsafe {
+        tracker.get_action_stack_tracker()
+            .push_raw(StackFrame::Projectile(ProjectileStackFrame{ file: id }));
+    }
+    Ok(())
+}
+
+fn end_projectile_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
+    log::trace!("Callback: projectile ended.");
+    unsafe {
+        tracker.get_action_stack_tracker()
+            .pop_with(|frame| assert!(matches!(frame, StackFrame::Projectile(..))));
+    }
+    Ok(())
+}
+
+fn begin_trigger_timer_impl(tracker: &Tracker, _: &Lua, frames: i64) -> mlua::Result<()> {
+    log::trace!("Callback: timer trigger ({} frames) has begun.", frames);
+    unsafe {
+        tracker.get_action_stack_tracker()
+            .push_raw(StackFrame::Trigger(TriggerStackFrame::Timer(frames)));
+    }
+    Ok(())
+}
+
+fn begin_trigger_hit_world_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
+    log::trace!("Callback: trigger on hit has begun.");
+    unsafe {
+        tracker.get_action_stack_tracker()
+            .push_raw(StackFrame::Trigger(TriggerStackFrame::HitWorld));
+    }
+    Ok(())
+}
+
+fn begin_trigger_death_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
+    log::trace!("Callback: death trigger has begun.");
+    unsafe {
+        tracker.get_action_stack_tracker()
+            .push_raw(StackFrame::Trigger(TriggerStackFrame::Death));
+    }
+    Ok(())
+}
+
+fn end_trigger_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
+    log::trace!("Callback: trigger ended.");
+    unsafe {
+        tracker
+            .get_action_stack_tracker()
+            .pop_with(|frame| assert!(matches!(frame, StackFrame::Trigger(..))));
+    }
     Ok(())
 }
 
@@ -69,7 +126,38 @@ macro_rules! generate_callback {
 }
 
 impl EmulatedCallbackHooks {
-    pub fn try_new(context: &Lua) -> Result<Self, anyhow::Error> {
+    pub fn try_new(context: &Lua, tracker: &Tracker) -> Result<Self, anyhow::Error> {
+        
+        let tracker_move = tracker.clone();
+        let begin_projectile = move |lua: &Lua, id: String| {
+            begin_projectile_impl(&tracker_move, lua, id)
+        };
+
+        let tracker_move = tracker.clone();
+        let end_projectile = move |lua: &Lua, _: ()| {
+            end_projectile_impl(&tracker_move, lua, ())
+        };
+
+        let tracker_move = tracker.clone();
+        let begin_trigger_timer = move |lua: &Lua, frames: i64| {
+            begin_trigger_timer_impl(&tracker_move, lua, frames)
+        };
+
+        let tracker_move = tracker.clone();
+        let begin_trigger_hit_world = move |lua: &Lua, _: ()| {
+            begin_trigger_hit_world_impl(&tracker_move, lua, ())
+        };
+
+        let tracker_move = tracker.clone();
+        let begin_trigger_death = move |lua: &Lua, _: ()| {
+            begin_trigger_death_impl(&tracker_move, lua, ())
+        };
+
+        let tracker_move = tracker.clone();
+        let end_trigger = move |lua: &Lua, _: ()| {
+            end_trigger_impl(&tracker_move, lua, ())
+        };
+
         let hooks = vec![
             generate_callback!(
                 context;
@@ -82,18 +170,6 @@ impl EmulatedCallbackHooks {
                 "OnNotEnoughManaForAction";
                 [_: ()];
                 ["Callback: action aborted due to insufficient mana."]
-            ),
-            generate_callback!(
-                context;
-                "BeginProjectile";
-                [id: String];
-                ["Callback: projectile {} has begun.", id]
-            ),
-            generate_callback!(
-                context;
-                "EndProjectile";
-                [_: ()];
-                ["Callback: projectile ended."]
             ),
             generate_callback!(
                 context;
@@ -113,35 +189,16 @@ impl EmulatedCallbackHooks {
                 [current_reload_time: i64];
                 ["Callback: reloading for {} frames.", current_reload_time]
             ),
-            // Triggers
-            generate_callback!(
-                context;
-                "BeginTriggerTimer";
-                [frames: i64];
-                ["Callback: timer trigger ({} frames) has begun.", frames]
-            ),
-            generate_callback!(
-                context;
-                "BeginTriggerHitWorld";
-                [_: ()];
-                ["Callback: trigger has begun."]
-            ),
-            generate_callback!(
-                context;
-                "BeginTriggerDeath";
-                [_: ()];
-                ["Callback: death trigger has begun."]
-            ),
-            generate_callback!(
-                context;
-                "EndTrigger";
-                [_: ()];
-                ["Callback: trigger ended."]
-            ),
             generate_callback!(context; "RegisterGunAction"; register_gun_action),
             generate_callback!(context; "RegisterGunShotEffects"; register_gun_shot_effects),
             generate_callback!(context; "SetProjectileConfigs"; set_projectile_configs),
             generate_callback!(context; "ActionUsesRemainingChanged"; action_uses_remaining_changed),
+            ("BeginProjectile"      , context.create_function(begin_projectile)?),
+            ("EndProjectile"        , context.create_function(end_projectile)?),
+            ("BeginTriggerTimer"    , context.create_function(begin_trigger_timer)?),
+            ("BeginTriggerHitWorld" , context.create_function(begin_trigger_hit_world)?),
+            ("BeginTriggerDeath"    , context.create_function(begin_trigger_death)?),
+            ("EndTrigger"           , context.create_function(end_trigger)?),
         ];
         Ok(Self { hooks })
     }
