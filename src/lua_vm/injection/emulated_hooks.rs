@@ -47,10 +47,8 @@ fn begin_projectile_impl(tracker: &Tracker, _: &Lua, id: String) -> mlua::Result
 
 fn end_projectile_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
     log::trace!("Callback: projectile ended.");
-    unsafe {
-        tracker.get_projectile_stack_tracker()
-            .pop_with(|frame| assert!(matches!(frame, ProjectileStackFrame::ProjectileSpawn(..))));
-    }
+    tracker.get_projectile_stack_tracker()
+        .pop_with(|frame| assert!(matches!(frame, ProjectileStackFrame::ProjectileSpawn(..))));
     Ok(())
 }
 
@@ -83,11 +81,9 @@ fn begin_trigger_death_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<(
 
 fn end_trigger_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
     log::trace!("Callback: trigger ended.");
-    unsafe {
-        tracker
-            .get_projectile_stack_tracker()
-            .pop_with(|frame| assert!(matches!(frame, ProjectileStackFrame::ProjectileStateGroup(..))));
-    }
+    tracker
+        .get_projectile_stack_tracker()
+        .pop_with(|frame| assert!(matches!(frame, ProjectileStackFrame::ProjectileStateGroup(..))));
     Ok(())
 }
 

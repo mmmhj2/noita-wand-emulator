@@ -2,10 +2,9 @@
 
 use std::sync::Arc;
 
-use crate::lua_vm::tracker::{action_stack_tracker::ActionStackTracker, projectile_stack_tracker::ProjectileStackTracker};
+use crate::lua_vm::tracker::{stack_tracker::ActionStackTracker, stack_tracker::ProjectileStackTracker};
 
-mod action_stack_tracker;
-mod projectile_stack_tracker;
+mod stack_tracker;
 
 #[derive(Debug)]
 struct TrackerImpl {
