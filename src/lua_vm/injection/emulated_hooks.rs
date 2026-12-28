@@ -58,7 +58,7 @@ fn begin_trigger_timer_impl(tracker: &Tracker, _: &Lua, frames: i64) -> mlua::Re
     log::trace!("Callback: timer trigger ({} frames) has begun.", frames);
     unsafe {
         tracker.get_projectile_stack_tracker()
-            .push_raw(ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::Timer(frames)));
+            .push_raw(ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::TriggerTimer(frames)));
     }
     Ok(())
 }
@@ -67,7 +67,7 @@ fn begin_trigger_hit_world_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Resu
     log::trace!("Callback: trigger on hit has begun.");
     unsafe {
         tracker.get_projectile_stack_tracker()
-            .push_raw(ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::HitWorld));
+            .push_raw(ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::TriggerHitWorld));
     }
     Ok(())
 }
@@ -76,7 +76,7 @@ fn begin_trigger_death_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<(
     log::trace!("Callback: death trigger has begun.");
     unsafe {
         tracker.get_projectile_stack_tracker()
-            .push_raw(ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::Death));
+            .push_raw(ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::TriggerDeath));
     }
     Ok(())
 }

@@ -10,6 +10,7 @@ mod emulated_ecs_hooks;
 mod deck_util_trampoline;
 mod deck_action_trampoline;
 mod recursion_check_trampoline;
+mod engine_function_trampoline;
 
 pub trait PreloadPatcher {
     /// Apply patch to the Lua intepreter by mutating the global variable table.
@@ -36,6 +37,9 @@ pub fn apply_patches_preload(lua: &Lua, tracker: &Tracker) -> Result<(), anyhow:
 pub fn apply_patches_postload(lua: &Lua, tracker: &Tracker) -> Result<(), anyhow::Error> {
     let deck_action_trampoline_patcher = deck_action_trampoline::DeckActionTrampoline::new(tracker);
     deck_action_trampoline_patcher.patch(lua)?;
+
+    let engine_function_trampoline_patcher = engine_function_trampoline::EngineFunctionTrampoline::new(tracker);
+    engine_function_trampoline_patcher.patch(lua)?;
 
     #[cfg(not(feature = "thin"))]
     {

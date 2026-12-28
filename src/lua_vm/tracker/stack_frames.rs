@@ -17,9 +17,10 @@ pub struct ProjectileSpawnStackFrame {
 /// Stack frame for triggers
 #[derive(Debug)]
 pub enum ProjectileStateGroupStackFrame {
-    Timer(i64),
-    HitWorld,
-    Death,
+    TriggerTimer(i64),
+    TriggerHitWorld,
+    TriggerDeath,
+    /// Projectile shot state group created by calling `_draw_actions_for_shot`
     Initial
 }
 
