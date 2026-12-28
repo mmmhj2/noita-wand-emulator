@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use mlua::Table;
 
 use crate::driver::{Driver, Spell};
-use crate::lua_vm::tracker::ActionStackFrame;
+use crate::lua_vm::tracker::stack_frames::StackFrame;
 
 mod lua_vm;
 mod driver;
@@ -41,13 +41,11 @@ fn main() {
     log::info!("mana cost: {}", 99999.0-mana);
 
     vm.get_tracker().get_action_stack_tracker().get_call_tree().depth_first_traversal(
-        |item: &ActionStackFrame, depth: usize| {
+        |item: &StackFrame, depth: usize| {
             println!(
-                "{}{} (rec={}, iter={})",
+                "{}{:?}",
                 "\t".repeat(depth),
-                item.id,
-                item.recursion_level.unwrap_or(-1),
-                item.iteration.unwrap_or(-1)
+                item
             )
         }
     );

@@ -2,18 +2,11 @@
 
 use std::{cell::{Ref, RefCell}, collections::VecDeque, fmt::format, rc::{Rc, Weak}};
 
-use crate::lua_vm::tracker::call_graph::CallTree;
-
-#[derive(Debug)]
-pub struct ActionStackFrame {
-    pub id: String,
-    pub recursion_level: Option<i64>,
-    pub iteration: Option<i64>,
-}
+use crate::lua_vm::tracker::{call_graph::CallTree, stack_frames::StackFrame};
 
 #[derive(Debug)]
 pub struct ActionStackTracker {
-    current_state: RefCell<CallTree<ActionStackFrame>>
+    current_state: RefCell<CallTree<StackFrame>>
 }
 
 impl ActionStackTracker {
@@ -29,14 +22,9 @@ impl ActionStackTracker {
     #[must_use]
     pub fn push(
         &'_ self,
-        id: &str,
-        recursion_level: Option<i64>,
-        iteration: Option<i64>
+        frame: StackFrame
     ) -> ActionStackTrackerGuard<'_> {
-        self.current_state.borrow_mut().push(
-            ActionStackFrame { id: id.to_string(), recursion_level, iteration }
-        );
-
+        self.current_state.borrow_mut().push(frame);
         ActionStackTrackerGuard::new(self)
     }
 
@@ -47,7 +35,7 @@ impl ActionStackTracker {
         self.current_state.borrow_mut().pop();
     }
 
-    pub fn get_call_tree(&self) -> Ref<'_, CallTree<ActionStackFrame>> {
+    pub fn get_call_tree(&self) -> Ref<'_, CallTree<StackFrame>> {
         self.current_state.borrow()
     }
 }

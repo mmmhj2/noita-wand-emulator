@@ -5,7 +5,7 @@
 
 use mlua::{Function, Lua, MultiValue, Table};
 
-use crate::lua_vm::{injection::PostloadPatcher, table::utils::NilToString, tracker::{self, Tracker}};
+use crate::lua_vm::{injection::PostloadPatcher, table::utils::NilToString, tracker::{self, Tracker, stack_frames::ActionStackFrame}};
 
 pub struct DeckActionTrampoline {
     tracker: Tracker
@@ -32,7 +32,11 @@ impl DeckActionTrampoline {
             recursion_level.unwrap_to_string(),
             iteration.unwrap_to_string(),
         );
-        let _guard = tracker.get_action_stack_tracker().push(id, recursion_level, iteration);
+        let _guard = tracker.get_action_stack_tracker().push(
+            tracker::stack_frames::StackFrame::Action( ActionStackFrame{
+                id: id.to_string(), recursion_level, iteration
+            })
+        );
 
         let result: Option<i64> = old_action.call((recursion_level, iteration))?;
 
