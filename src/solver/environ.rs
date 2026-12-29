@@ -2,7 +2,7 @@
 
 use std::{cell::OnceCell, collections::HashMap, path::PathBuf};
 
-use crate::{solver::{damages::NominalDamage, projectile_lib::ProjectileLibrary}, utils::{call_graph::{call_tree::{CallTree, NodeId}, stack_frames::ProjectileStackFrame}, table::shot_state::ShotState}};
+use crate::{solver::{damages::NominalDamage, projectile_definition::DamageTypes, projectile_lib::ProjectileLibrary}, utils::{call_graph::{call_tree::{CallTree, NodeId}, stack_frames::ProjectileStackFrame}, table::shot_state::ShotState}};
 
 /// Whether the entity hit is assume to be stained by a certain material or not.
 /// 
@@ -67,6 +67,21 @@ impl Solver {
         }
     }
 
+    fn add_damage(damages_by_type:&mut HashMap<DamageTypes, f64>, damage: f64, damage_type: DamageTypes) {
+        use std::collections::hash_map::Entry;
+        if damage > 0.0 {
+            match damages_by_type.entry(damage_type) {
+                Entry::Occupied(mut o) => {
+                    o.insert(o.get() + damage);
+                },
+                Entry::Vacant(v) => {
+                    v.insert_entry(damage);
+                },
+            }
+        }
+        
+    }
+
     /// Solve the nominal damage of a given projectile.
     /// 
     /// The call tree and projectile node can differ from the one used for
@@ -94,11 +109,63 @@ impl Solver {
             .query(&projectile_file)
             .expect("projectile file should present");
 
-        let nominal_damage = NominalDamage {
+        let mut nominal_damage = NominalDamage {
             damage_by_types: projectile_config.damage_by_types.clone(),
             explosion: projectile_config.explosion.clone()
         };
-        
+
+        Self::add_damage(
+            &mut nominal_damage.damage_by_types,
+            self.shot_state.damage_melee_add,
+            DamageTypes::Melee
+        );
+        Self::add_damage(
+            &mut nominal_damage.damage_by_types,
+            self.shot_state.damage_projectile_add,
+            DamageTypes::Projectile
+        );
+        Self::add_damage(
+            &mut nominal_damage.damage_by_types,
+            self.shot_state.damage_electricity_add,
+            DamageTypes::Electricity
+        );
+        Self::add_damage(
+            &mut nominal_damage.damage_by_types,
+            self.shot_state.damage_fire_add,
+            DamageTypes::Fire
+        );
+        Self::add_damage(
+            &mut nominal_damage.damage_by_types,
+            self.shot_state.damage_ice_add,
+            DamageTypes::Ice
+        );
+        Self::add_damage(
+            &mut nominal_damage.damage_by_types,
+            self.shot_state.damage_slice_add,
+            DamageTypes::Slice
+        );
+        Self::add_damage(
+            &mut nominal_damage.damage_by_types,
+            self.shot_state.damage_healing_add,
+            DamageTypes::Healing
+        );
+        Self::add_damage(
+            &mut nominal_damage.damage_by_types,
+            self.shot_state.damage_curse_add,
+            DamageTypes::Curse
+        );
+        Self::add_damage(
+            &mut nominal_damage.damage_by_types,
+            self.shot_state.damage_drill_add,
+            DamageTypes::Drill
+        );
+
+        // I'm not exactly sure how explosive damage is handled...
+        if let Some(explosion) = nominal_damage.explosion.as_mut() {
+            explosion.damage += self.shot_state.damage_electricity_add;
+            explosion.radius += self.shot_state.explosion_radius;
+        }
+
         nominal_damage
     }
 }

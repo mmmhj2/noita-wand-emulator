@@ -195,7 +195,15 @@ impl ProjectileLibraryInner {
                 let damage_type = DamageTypes::try_from(name)?;
 
                 if matches!(damage_type, DamageTypes::Projectile) {
-                    log::warn!("projectile-typed damage ignored in damage_by_type config.")
+                    log::warn!(
+                        "Projectile-typed damage ignored in damage_by_type config. \
+                        Only `damage` attribute for `ProjectileComponent` is used."
+                    );
+                } else if matches!(damage_type, DamageTypes::Explosion) {
+                    log::warn!(
+                        "Explosion-typed damage ignored in damage_by_type config. \
+                        Only `damage` attribute for `config_explosion` is used."
+                    );
                 } else {
                     damage_by_types.insert(damage_type, value.parse::<f64>()?);
                 }
@@ -247,12 +255,12 @@ impl ProjectileLibraryInner {
 
         let Some(entity) = document.find_descendant("Entity") else {
             log::warn!("Ignored due to missing Entity tag");
-            return Err(anyhow::anyhow!("Ignored due to missing Entity tag"));
+            return Err(anyhow::anyhow!("missing Entity tag"));
         };
 
         let Some(projectile_component) = entity.find_descendant("ProjectileComponent") else {
             log::warn!("Ignored due to missing ProjectileComponent tag");
-            return Err(anyhow::anyhow!("Ignored due to missing ProjectileComponent tag"));
+            return Err(anyhow::anyhow!("missing ProjectileComponent tag"));
         };
 
         Self::parse_projectile_component(projectile_component)
