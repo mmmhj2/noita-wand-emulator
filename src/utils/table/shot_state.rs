@@ -4,6 +4,8 @@
 //! `ConfigGunActionInfo_PassToGame()` in `gunaction_generated.lua`. The
 //! generated function passes the fields positionally.
 //! 
+//! See also https://noita.wiki.gg/wiki/Documentation:_ConfigGunActionInfo
+//! 
 //! Damages in the Lua script are scale down to 1/25 for some reason, and the
 //! raw numbers may deviate from in-game display.
 
@@ -82,7 +84,7 @@ pub struct ShotState {
     pub sound_loop_tag: String,
     pub projectile_file: String,
 }
-pub type GunAction = ShotState;
+pub type ConfigGunActionInfo = ShotState;
 
 impl Default for ShotState {
     fn default() -> Self {

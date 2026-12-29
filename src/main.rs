@@ -5,6 +5,7 @@ use crate::{driver::{Driver, Spell}, utils::call_graph::stack_frames::{ActionSta
 mod lua_vm;
 mod driver;
 mod utils;
+mod solver;
 
 const EVAL_SCRIPT : &str = r#"_start_shot(99999)
 _draw_actions_for_shot(true)
