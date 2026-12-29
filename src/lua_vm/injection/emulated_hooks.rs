@@ -20,7 +20,11 @@ fn register_gun_action_impl(tracker: &Tracker, _: &Lua, gun_action: ShotState) -
         gun_action.damage_projectile_add
     );
 
-    // let _ = tracker.get_action_stack_tracker().push(StackFrame::GunAction(GunActionStackFrame{}));
+    let _ = tracker.get_projectile_stack_tracker().push(
+        ProjectileStackFrame::ProjectileState(
+            ProjectileStateStackFrame { shot_state: gun_action }
+        )
+    );
     Ok(())
 }
 
@@ -30,9 +34,9 @@ fn register_gun_shot_effects(_: &Lua, recoil_knockback: i32) -> mlua::Result<()>
 }
 
 /// Functionality of this method is currently unknown. API reference is empty.
-fn set_projectile_configs_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<()> {
+fn set_projectile_configs_impl(_: &Tracker, lua: &Lua, _: ()) -> mlua::Result<()> {
     log::trace!("CB SetProjectileConfigs: projectile configs set.");
-    let _ = tracker.get_projectile_stack_tracker().push(ProjectileStackFrame::ProjectileState(ProjectileStateStackFrame{}));
+    
     Ok(())
 }
 

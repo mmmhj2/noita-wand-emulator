@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::{driver::{Driver, Spell}, utils::call_graph::stack_frames::{ActionStackFrame, ProjectileStackFrame}};
+use crate::{driver::{Driver, Spell}, solver::environ::Solver, utils::call_graph::stack_frames::{ActionStackFrame, ProjectileStackFrame}, solver::projectile_lib::ProjectileLibrary};
 
 mod lua_vm;
 mod driver;
@@ -71,4 +71,14 @@ fn main() {
                 )
             }
         );
+
+    let projectile_lib = ProjectileLibrary::parse(&PathBuf::from("./resources/")).unwrap();
+    let solver = Solver::from_call_tree(
+        &projectile_lib,
+        &tracker.get_projectile_stack_tracker().get_call_tree(),
+        0
+    );
+
+    let nominal = solver.solve_nominal(&tracker.get_projectile_stack_tracker().get_call_tree(), 1);
+    println!("Nominal damage: {:?}", nominal);
 }

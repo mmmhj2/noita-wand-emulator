@@ -1,6 +1,6 @@
 //! Library for definition of all projectiles
 
-use std::{collections::HashMap, ffi::OsStr, fs, path::{Path, PathBuf}};
+use std::{collections::HashMap, ffi::OsStr, fs, path::{Path, PathBuf}, rc::Rc};
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
@@ -128,6 +128,7 @@ impl XmlDocument {
     }
 }
 
+#[derive(Debug)]
 struct ProjectileLibraryInner {
     pub library: HashMap<String, ProjectileComponentDefinition>
 }
@@ -286,8 +287,25 @@ impl ProjectileLibraryInner {
     }
 }
 
+#[derive(Debug, Clone)]
 pub struct ProjectileLibrary {
-    inner: ProjectileLibraryInner
+    inner: Rc<ProjectileLibraryInner>
+}
+
+impl ProjectileLibrary {
+    pub fn parse(resource_directory: &Path) -> Result<Self, anyhow::Error> {
+        assert!(resource_directory.is_dir());
+
+        Ok(
+            ProjectileLibrary {
+                inner: ProjectileLibraryInner::parse(resource_directory)?.into()
+            }
+        )
+    }
+
+    pub fn query(&self, name: &str) -> Option<&ProjectileComponentDefinition> {
+        self.inner.library.get(name)
+    }
 }
 
 #[cfg(test)]

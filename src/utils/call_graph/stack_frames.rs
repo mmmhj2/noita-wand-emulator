@@ -1,5 +1,7 @@
 //! Types for stack frames
 
+use crate::utils::table::shot_state::ShotState;
+
 /// Stack frame for actions or spells
 #[derive(Debug)]
 pub struct ActionStackFrame {
@@ -25,7 +27,9 @@ pub enum ProjectileStateGroupStackFrame {
 }
 
 #[derive(Debug)]
-pub struct ProjectileStateStackFrame {}
+pub struct ProjectileStateStackFrame {
+    pub shot_state: ShotState
+}
 
 #[derive(Debug)]
 pub enum ProjectileStackFrame {

@@ -6,5 +6,6 @@
 //! unlikely to be found.
 
 pub mod damages;
+pub mod environ;
 pub mod projectile_definition;
 pub mod projectile_lib;
