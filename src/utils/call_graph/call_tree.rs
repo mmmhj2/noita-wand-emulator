@@ -90,6 +90,29 @@ impl <T> CallTree<T> {
         &self.arena.index(id).data
     }
 
+    /// Index the current call tree for data.
+    /// 
+    /// Panics
+    /// ---
+    /// Panicks if index is out of range.
+    pub fn data(&self, id: NodeId) -> &T {
+        &self.arena.index(id).data
+    }
+
+    /// Index the current call tree for callee.
+    /// 
+    /// Panics
+    /// ---
+    /// Panicks if index is out of range.
+    pub fn callee(&self, id: NodeId) -> &[NodeId] {
+        &self.arena.index(id).callee
+    }
+
+    /// Get root indices of the tree.
+    pub fn roots(&self) -> &[NodeId] {
+        &self.roots
+    }
+
     fn depth_first_traversal_internal(&self, func: &impl Fn(&T, usize) -> (), index: NodeId, depth: usize) {
         let node = self.arena.index(index);
         func(&node.data, depth);
