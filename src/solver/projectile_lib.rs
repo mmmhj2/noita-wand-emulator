@@ -6,7 +6,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 use quick_xml::XmlVersion;
 
-use crate::solver::damages::{BaseDamage, DamageTypes::{self, Projectile}, ExplosionDamage, VelocityDependentDamage};
+use crate::solver::projectile_definition::{BaseDamage, DamageTypes, ExplosionDamage, VelocityDependentDamage};
 
 /// A single XML element with its attributes and children.
 ///
@@ -158,7 +158,7 @@ impl ProjectileLibraryInner {
         for (name, value) in projectile_component.attributes() {
             match name {
                 "damage" => {
-                    damage_by_types.insert(Projectile, value.parse::<f64>()?);
+                    damage_by_types.insert(DamageTypes::Projectile, value.parse::<f64>()?);
                 },
                 // Velocity dependent damages
                 "damage_scaled_by_speed" => {
@@ -293,7 +293,7 @@ pub struct ProjectileLibrary {
 #[cfg(test)]
 mod test {
     use std::{fs, path::PathBuf};
-    use crate::solver::damages::DamageTypes::{Fire, Ice, Slice};
+    use crate::solver::projectile_definition::DamageTypes::*;
     use super::*;
 
     #[test]
