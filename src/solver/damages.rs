@@ -42,6 +42,32 @@ pub enum DamageTypes {
     Holy
 }
 
+impl TryFrom<&str> for DamageTypes {
+    type Error = anyhow::Error;
+
+    fn try_from(v: &str) -> Result<Self, Self::Error> {
+        // TODO: Seems to be O(nk). Optimize this if possible.
+        match v {
+            "melee"         => Ok(Self::Melee),
+            "projectile"    => Ok(Self::Projectile),
+            "explosion"     => Ok(Self::Explosion),
+            "electricity"   => Ok(Self::Electricity),
+            "fire"          => Ok(Self::Fire),
+            "drill"         => Ok(Self::Drill),
+            "slice"         => Ok(Self::Slice),
+            "ice"           => Ok(Self::Ice),
+            "healing"       => Ok(Self::Healing),
+            "physics_hit"   => Ok(Self::PhysicsHit),
+            "radioactive"   => Ok(Self::Radioactive),
+            "poison"        => Ok(Self::Poison),
+            "overeating"    => Ok(Self::Overeating),
+            "curse"         => Ok(Self::Curse),
+            "holy"          => Ok(Self::Holy),
+            _ => Err(anyhow::anyhow!("unrecognised damage type {}", v))
+        }
+    }
+}
+
 /// Configuration for Critical Damage.
 /// 
 /// Critical damage applies to all types of damage of a projectile.
@@ -76,6 +102,16 @@ pub struct ExplosionDamage {
     pub critical: Option<CriticalDamage>
 }
 
+impl Default for ExplosionDamage {
+    fn default() -> Self {
+        Self {
+            damage: 5.0,
+            radius: 20.0,
+            critical: None
+        }
+    }
+}
+
 /// Configuration for projectiles with velocity dependent damage.
 /// 
 /// See https://noita.wiki.gg/wiki/Spells_With_Damage_Scaled_By_Speed
@@ -83,10 +119,27 @@ pub struct ExplosionDamage {
 pub struct VelocityDependentDamage {
     pub initial_speed_min: f64,
     pub initial_speed_max: f64,
+    
+    pub die_on_low_velocity: bool,
     /// While this field is technically optional, all projectiles that
     /// has VDD should have this field defined.
     pub die_on_low_velocity_limit: f64,
-    pub damage_scale_max_speed: Option<f64>,
+    /// Minimal initial speed used for damage calculation, for maximal damage.
+    /// 
+    /// Defaults to 0.0, meaning no minimal speed.
+    pub damage_scale_max_speed: f64,
+}
+
+impl Default for VelocityDependentDamage {
+    fn default() -> Self {
+        Self {
+            initial_speed_min: 60.0,
+            initial_speed_max: 60.0,
+            die_on_low_velocity: false,
+            die_on_low_velocity_limit: 50.0,
+            damage_scale_max_speed: 0.0
+        }
+    }
 }
 
 /// Configuration for base damage of a projectile, as defined in the XML file.
