@@ -61,7 +61,8 @@ impl Solver {
 
         Self {
             projectile_lib: projectile_lib.clone(),
-            shot_state: shot_state.take().expect("each projectile group should have at least one shot state"),
+            shot_state: shot_state.take()
+                .expect("each projectile group should have at least one shot state"),
             // TODO: determine stain state.
             stain: Default::default()
         }
@@ -93,7 +94,8 @@ impl Solver {
         projectile_node: NodeId
     ) -> NominalDamage {
         if self.shot_state.damage_null_all > 0.0 {
-            log::warn!("This projectile has possible null damage. Currently nominal damage solver will always return 0 in this case.");
+            log::warn!("This projectile has possible null damage. \
+            Currently nominal damage solver will always return 0 in this case.");
             return NominalDamage { damage_by_types: HashMap::new(), explosion: None };
         }
 
@@ -161,9 +163,21 @@ impl Solver {
         );
 
         // I'm not exactly sure how explosive damage is handled...
-        if let Some(explosion) = nominal_damage.explosion.as_mut() {
-            explosion.damage += self.shot_state.damage_electricity_add;
-            explosion.radius += self.shot_state.explosion_radius;
+        if self.shot_state.damage_explosion_add.abs() != 0.0 
+            || self.shot_state.explosion_radius.abs() != 0.0 {
+            let mut cfg = nominal_damage.explosion.unwrap_or_default();
+            cfg.damage += self.shot_state.damage_explosion_add;
+
+            // Negative explosion radius modifiers cannot reduce base explosion radius...
+            // see https://noita.wiki.gg/wiki/Concentrated_Explosion
+            cfg.radius += self.shot_state.explosion_radius.max(0.0);
+
+            // ... However, explosion can be removed by some modifiers.
+            nominal_damage.explosion = if cfg.damage > 0.0 {
+                Some(cfg)
+            } else {
+                None
+            }
         }
 
         nominal_damage
