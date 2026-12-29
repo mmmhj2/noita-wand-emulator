@@ -1,11 +1,132 @@
 //! Library for definition of all projectiles
 
-use std::{collections::HashMap, default, ffi::OsStr, fs, path::{Path, PathBuf}};
+use std::{collections::HashMap, ffi::OsStr, fs, path::{Path, PathBuf}};
 
-use roxmltree::Node;
-use walkdir::FileType;
+use quick_xml::events::{BytesStart, Event};
+use quick_xml::reader::Reader;
+use quick_xml::XmlVersion;
 
 use crate::solver::damages::{BaseDamage, DamageTypes::{self, Projectile}, ExplosionDamage, VelocityDependentDamage};
+
+/// A single XML element with its attributes and children.
+///
+/// TODO: This struct exists to mimic `roxmltree` behavior to facilitate
+/// migration from `roxmltree` to `quick_xml`. Revisit and refactor after
+/// stablization.
+#[derive(Debug, Default)]
+struct XmlNode {
+    name: String,
+    attributes: Vec<(String, String)>,
+    children: Vec<XmlNode>,
+}
+
+impl XmlNode {
+    fn from_start(start: &BytesStart<'_>) -> Result<Self, anyhow::Error> {
+        let mut attributes = start.attributes();
+        // Some definitions has duplicated attributes...
+        attributes.with_checks(false);
+
+        let mut parsed_attributes = Vec::new();
+        for attribute in attributes {
+            let attribute = attribute?;
+            let name = attribute.key.as_ref().to_owned();
+            let value = attribute
+                .normalized_value(XmlVersion::Implicit1_0)?
+                .into_owned();
+            parsed_attributes.push((name, value));
+        }
+
+        Ok(Self {
+            name: start.name().as_ref().to_owned(),
+            attributes: parsed_attributes,
+            children: Vec::new(),
+        })
+    }
+
+    fn has_tag_name(&self, tag_name: &str) -> bool {
+        self.name == tag_name
+    }
+
+    fn attributes(&self) -> impl Iterator<Item = (&str, &str)> + '_ {
+        self.attributes
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+    }
+
+    /// Finds the first element with `tag_name` in this subtree, including
+    /// `self`, in document order.
+    fn find_descendant(&self, tag_name: &str) -> Option<&XmlNode> {
+        if self.has_tag_name(tag_name) {
+            return Some(self);
+        }
+        self.children
+            .iter()
+            .find_map(|child| child.find_descendant(tag_name))
+    }
+}
+
+/// A parsed XML document kept alive long enough to inspect its elements.
+/// 
+/// TODO: This struct exists to mimic `roxmltree` behavior to facilitate
+/// migration from `roxmltree` to `quick_xml`. Revisit and refactor after
+/// stablization.
+struct XmlDocument {
+    roots: Vec<XmlNode>,
+}
+
+impl XmlDocument {
+    fn parse(path: &Path) -> Result<Self, anyhow::Error> {
+        let mut reader = Reader::from_file(path)?;
+        // Treat `<tag/>` like `<tag></tag>` so the tree builder only needs to
+        // handle Start/End pairs.
+        reader.config_mut().expand_empty_elements = true;
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let mut roots = Vec::new();
+        let mut stack: Vec<XmlNode> = Vec::new();
+
+        loop {
+            match reader.read_event_into(&mut buffer)? {
+                Event::Start(start) => {
+                    stack.push(XmlNode::from_start(&start)?);
+                }
+                Event::Empty(empty) => {
+                    let node = XmlNode::from_start(&empty)?;
+                    match stack.last_mut() {
+                        Some(parent) => parent.children.push(node),
+                        None => roots.push(node),
+                    }
+                }
+                Event::End(_) => {
+                    let Some(node) = stack.pop() else {
+                        return Err(anyhow::anyhow!(
+                            "unexpected closing tag in XML document"
+                        ));
+                    };
+                    match stack.last_mut() {
+                        Some(parent) => parent.children.push(node),
+                        None => roots.push(node),
+                    }
+                }
+                Event::Eof => break,
+                _ => {}
+            }
+        }
+
+        if !stack.is_empty() {
+            return Err(anyhow::anyhow!("unclosed elements in XML document"));
+        }
+
+        Ok(Self { roots })
+    }
+
+    /// Finds the first element with `tag_name` in document order.
+    fn find_descendant(&self, tag_name: &str) -> Option<&XmlNode> {
+        self.roots
+            .iter()
+            .find_map(|root| root.find_descendant(tag_name))
+    }
+}
 
 struct ProjectileLibraryInner {
     pub library: HashMap<String, BaseDamage>
@@ -21,103 +142,95 @@ impl ProjectileLibraryInner {
             .into_iter()
             .collect::<Result<Vec<_>, _>>()?;
         let xml_files: Vec<_> = files.into_iter()
-            .filter(|p| (p.file_type().is_file()))
+            .filter(|p| p.file_type().is_file())
             .filter(|p| p.path().extension() == Some(xml_extension))
             .map(|p| p.into_path())
             .collect();
         Ok(xml_files)
     }
 
-    fn parse_projectile_component(projectile_component: &Node) -> Result<BaseDamage, anyhow::Error> {
-        
+    fn parse_projectile_component(projectile_component: &XmlNode) -> Result<BaseDamage, anyhow::Error> {
         let mut damage_by_types = HashMap::new();
 
         let mut has_velocity_dependent_damage = false;
         let mut velocity: VelocityDependentDamage  = Default::default();
 
-        for attribute in projectile_component.attributes() {
-            match attribute.name() {
+        for (name, value) in projectile_component.attributes() {
+            match name {
                 "damage" => {
-                    damage_by_types.insert(Projectile, attribute.value().parse::<>()?);
+                    damage_by_types.insert(Projectile, value.parse::<f64>()?);
                 },
                 // Velocity dependent damages
                 "damage_scaled_by_speed" => {
                     // TODO: check this truthy condition
-                    has_velocity_dependent_damage = matches!(attribute.value(), "true" | "True" | "1");
+                    has_velocity_dependent_damage = matches!(value, "true" | "True" | "1");
                 },
                 "speed_min" => {
-                    velocity.initial_speed_min = attribute.value().parse::<>()?
+                    velocity.initial_speed_min = value.parse::<f64>()?
                 },
                 "speed_max" => {
-                    velocity.initial_speed_max = attribute.value().parse::<>()?
+                    velocity.initial_speed_max = value.parse::<f64>()?
                 },
                 "die_on_low_velocity_limit" => {
-                    velocity.die_on_low_velocity_limit = attribute.value().parse::<>()?
+                    velocity.die_on_low_velocity_limit = value.parse::<f64>()?
                 },
                 "die_on_low_velocity" => {
-                    velocity.die_on_low_velocity = matches!(attribute.value(), "true" | "True" | "1");
+                    velocity.die_on_low_velocity = matches!(value, "true" | "True" | "1");
                 },
                 "damage_scale_max_speed" => {
-                    velocity.damage_scale_max_speed = attribute.value().parse::<>()?
-                },
-                "damage_scaled_by_speed" => {
-                    has_velocity_dependent_damage = matches!(attribute.value(), "true" | "True" | "1");
+                    velocity.damage_scale_max_speed = value.parse::<f64>()?
                 },
                 _ => {}
             }
         }
 
         let damage_by_type_config = projectile_component
-            .descendants()
-            .find(|n| n.has_tag_name("damage_by_type"));
+            .find_descendant("damage_by_type");
         if let Some(damage_by_type_config) = damage_by_type_config {
             // FIXME: Seems to be a quadratic complexity degration.
-            for attribute in damage_by_type_config.attributes() {
-                let damage_type = DamageTypes::try_from(attribute.name())?;
+            for (name, value) in damage_by_type_config.attributes() {
+                let damage_type = DamageTypes::try_from(name)?;
 
                 if matches!(damage_type, DamageTypes::Projectile) {
                     log::warn!("projectile-typed damage ignored in damage_by_type config.")
                 } else {
-                    damage_by_types.insert(damage_type, attribute.value().parse::<>()?);
+                    damage_by_types.insert(damage_type, value.parse::<f64>()?);
                 }
             }
         }
 
         // Warn on ConfigDamageCritical
-        projectile_component
-            .descendants()
-            .find(|n| n.has_tag_name("config_damage_critical"))
-            .map(|_| {
-                log::warn!("ignored `config_damage_critical` in `ProjectileComponent`");
-                Some(())
-            });
+        if projectile_component
+            .find_descendant("config_damage_critical")
+            .is_some()
+        {
+            log::warn!("ignored `config_damage_critical` in `ProjectileComponent`");
+        }
 
         let mut has_explosion = false;
         let mut explosion: ExplosionDamage = Default::default();
         let explosion_config = projectile_component
-            .descendants()
-            .find(|n| n.has_tag_name("config_explosion"));
+            .find_descendant("config_explosion");
         if let Some(explosion_config) = explosion_config {
             has_explosion = true;
-            for attribute in explosion_config.attributes() {
-                match attribute.name() {
+            for (name, value) in explosion_config.attributes() {
+                match name {
                     "damage" => {
-                        explosion.damage = attribute.value().parse::<>()?;
+                        explosion.damage = value.parse::<f64>()?;
                     },
                     "explosion_radius" => {
-                        explosion.radius = attribute.value().parse::<>()?;
+                        explosion.radius = value.parse::<f64>()?;
                     }
                     _ => {}
                 }
             }
 
-            explosion_config
-                .descendants()
-                .find(|n| n.has_tag_name("config_damage_critical"))
-                .map(|_| {
-                    log::warn!("ignored `config_damage_critical` in `config_explosion`");
-                    Some(())
-                });
+            if explosion_config
+                .find_descendant("config_damage_critical")
+                .is_some()
+            {
+                log::warn!("ignored `config_damage_critical` in `config_explosion`");
+            }
         }
 
         let explosion = has_explosion.then_some(explosion);
@@ -126,24 +239,20 @@ impl ProjectileLibraryInner {
         Ok(BaseDamage { damage_by_types, explosion, critical: None, velocity })
     }
 
-    fn parse_xml_tree(document: &roxmltree::Document) -> Result<BaseDamage, anyhow::Error> {
-        let entity = document.descendants()
-            .find(|n| n.has_tag_name("Entity"));
-        if entity.is_none() {
+    fn parse_xml_tree(path: &Path) -> Result<BaseDamage, anyhow::Error> {
+        let document = XmlDocument::parse(path)?;
+
+        let Some(entity) = document.find_descendant("Entity") else {
             log::warn!("Ignored due to missing Entity tag");
             return Err(anyhow::anyhow!("Ignored due to missing Entity tag"));
-        }
-        let entity = entity.unwrap();
+        };
 
-        let projectile_component = entity.descendants()
-            .find(|n| n.has_tag_name("ProjectileComponent"));
-        if projectile_component.is_none() {
+        let Some(projectile_component) = entity.find_descendant("ProjectileComponent") else {
             log::warn!("Ignored due to missing ProjectileComponent tag");
             return Err(anyhow::anyhow!("Ignored due to missing ProjectileComponent tag"));
-        }
-        let projectile_component = projectile_component.unwrap();
+        };
 
-        Self::parse_projectile_component(&projectile_component)
+        Self::parse_projectile_component(projectile_component)
     }
 
     pub fn parse(root_dir: &Path) -> Result<Self, anyhow::Error> {
@@ -152,9 +261,9 @@ impl ProjectileLibraryInner {
         let xml_files = Self::collect_xml_files(root_dir)?;
 
         for file in xml_files {
-            let file_str = fs::read_to_string(&file)?;
             log::info!("Parsing {}.", file.to_string_lossy());
-            let parsed_result = Self::parse_xml_tree(&roxmltree::Document::parse(&file_str)?);
+            // A malformed file must not abort loading the whole library.
+            let parsed_result = Self::parse_xml_tree(&file);
 
             match parsed_result {
                 Ok(ok) => {
@@ -184,9 +293,8 @@ pub struct ProjectileLibrary {
 #[cfg(test)]
 mod test {
     use std::{fs, path::PathBuf};
-    use crate::solver::damages::DamageTypes::{Fire, Slice};
-
-use super::*;
+    use crate::solver::damages::DamageTypes::{Fire, Ice, Slice};
+    use super::*;
 
     #[test]
     fn collect_xml() {
@@ -197,9 +305,7 @@ use super::*;
     #[test]
     fn parse_xml_bullet_heavy() {
         let path = PathBuf::from("./resources/data/entities/projectiles/deck/bullet_heavy.xml");
-        let doc_str = fs::read_to_string(path).unwrap();
-        let doc = roxmltree::Document::parse(&doc_str).unwrap();
-        let parsed = ProjectileLibraryInner::parse_xml_tree(&doc).unwrap();
+        let parsed = ProjectileLibraryInner::parse_xml_tree(&path).unwrap();
         println!("{:#?}", parsed);
 
         assert_eq!(parsed.damage_by_types[&Projectile], 0.51);
@@ -208,9 +314,7 @@ use super::*;
     #[test]
     fn parse_xml_grenade() {
         let path = PathBuf::from("./resources/data/entities/projectiles/deck/grenade.xml");
-        let doc_str = fs::read_to_string(path).unwrap();
-        let doc = roxmltree::Document::parse(&doc_str).unwrap();
-        let parsed = ProjectileLibraryInner::parse_xml_tree(&doc).unwrap();
+        let parsed = ProjectileLibraryInner::parse_xml_tree(&path).unwrap();
         println!("{:#?}", parsed);
 
         assert_eq!(parsed.damage_by_types[&Projectile], 1.3);
@@ -220,9 +324,7 @@ use super::*;
     #[test]
     fn parse_xml_arrow() {
         let path = PathBuf::from("./resources/data/entities/projectiles/deck/arrow.xml");
-        let doc_str = fs::read_to_string(path).unwrap();
-        let doc = roxmltree::Document::parse(&doc_str).unwrap();
-        let parsed = ProjectileLibraryInner::parse_xml_tree(&doc).unwrap();
+        let parsed = ProjectileLibraryInner::parse_xml_tree(&path).unwrap();
         println!("{:#?}", parsed);
 
         assert_eq!(parsed.damage_by_types[&Slice], 0.2);
@@ -231,9 +333,7 @@ use super::*;
     #[test]
     fn parse_all() {
         let path = PathBuf::from("./resources/");
-        
         let parsed = ProjectileLibraryInner::parse(&path).unwrap();
-
-        println!("{:#?}", parsed.library);
+        println!("Parsed {} projectiles.", parsed.library.len())
     }
 }
