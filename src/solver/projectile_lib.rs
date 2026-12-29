@@ -130,7 +130,9 @@ impl XmlDocument {
 
 #[derive(Debug)]
 struct ProjectileLibraryInner {
-    pub library: HashMap<String, ProjectileComponentDefinition>
+    /// TODO: Hashing `PathBuf` seems fragile to me, but that is how the game
+    /// identifies projectiles. Maybe find a better way?
+    pub library: HashMap<PathBuf, ProjectileComponentDefinition>
 }
 
 impl ProjectileLibraryInner {
@@ -256,6 +258,12 @@ impl ProjectileLibraryInner {
         Self::parse_projectile_component(projectile_component)
     }
 
+    fn strip_to_data(path: &Path) -> Option<PathBuf> {
+        let comps: Vec<_> = path.components().collect();
+        let idx = comps.iter().position(|c| c.as_os_str() == "data")?;
+        Some(comps[idx..].iter().collect())
+    }
+
     pub fn parse(root_dir: &Path) -> Result<Self, anyhow::Error> {
         let mut library = HashMap::new();
 
@@ -268,14 +276,9 @@ impl ProjectileLibraryInner {
 
             match parsed_result {
                 Ok(ok) => {
-                    // TODO: revisit this splitting method. It is ugly.
-                    let file_path_str = file.to_str()
-                        .expect("XML file path should be Unicode")
-                        .to_string();
-                    let data_byte_index = file_path_str.find("data")
-                        .expect("all XML files should be int `data` directory");
-                    let file_path_str = file_path_str[data_byte_index..].to_string();
-                    library.insert(file_path_str, ok);
+                    let normalized_path = Self::strip_to_data(&file)
+                        .expect("all XML files should be in the data directory");
+                    library.insert(normalized_path, ok);
                 },
                 Err(err) => {
                     log::warn!("failed to parse {}: {}. this file is ignored", file.to_string_lossy(), err)
@@ -303,8 +306,8 @@ impl ProjectileLibrary {
         )
     }
 
-    pub fn query(&self, name: &str) -> Option<&ProjectileComponentDefinition> {
-        self.inner.library.get(name)
+    pub fn query(&self, path: &Path) -> Option<&ProjectileComponentDefinition> {
+        self.inner.library.get(path)
     }
 }
 

@@ -1,6 +1,6 @@
 //! Environment of solver
 
-use std::{cell::OnceCell, collections::HashMap};
+use std::{cell::OnceCell, collections::HashMap, path::PathBuf};
 
 use crate::{solver::{damages::NominalDamage, projectile_lib::ProjectileLibrary}, utils::{call_graph::{call_tree::{CallTree, NodeId}, stack_frames::ProjectileStackFrame}, table::shot_state::ShotState}};
 
@@ -82,12 +82,14 @@ impl Solver {
             return NominalDamage { damage_by_types: HashMap::new(), explosion: None };
         }
 
-        let projectile_file = match call_tree.data(projectile_node) {
-            ProjectileStackFrame::ProjectileSpawn(sf) => &sf.file,
-            _ => panic!("NodeId should refer to a projectile spawn frame")
-        };
+        let projectile_file = PathBuf::from(
+            match call_tree.data(projectile_node) {
+                ProjectileStackFrame::ProjectileSpawn(sf) => &sf.file,
+                _ => panic!("NodeId should refer to a projectile spawn frame")
+            }
+        );
 
-        log::info!("Using projectile file: {}", projectile_file);
+        log::info!("Using projectile file: {}", projectile_file.to_string_lossy());
         let projectile_config = self.projectile_lib
             .query(&projectile_file)
             .expect("projectile file should present");
