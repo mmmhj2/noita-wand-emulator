@@ -6,7 +6,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 use quick_xml::XmlVersion;
 
-use crate::solver::projectile_definition::{BaseDamage, DamageTypes, ExplosionDamage, VelocityDependentDamage};
+use crate::solver::projectile_definition::{ProjectileComponentDefinition, DamageTypes, ExplosionConfig, VelocityDependentDamageConfig};
 
 /// A single XML element with its attributes and children.
 ///
@@ -129,7 +129,7 @@ impl XmlDocument {
 }
 
 struct ProjectileLibraryInner {
-    pub library: HashMap<String, BaseDamage>
+    pub library: HashMap<String, ProjectileComponentDefinition>
 }
 
 impl ProjectileLibraryInner {
@@ -149,11 +149,11 @@ impl ProjectileLibraryInner {
         Ok(xml_files)
     }
 
-    fn parse_projectile_component(projectile_component: &XmlNode) -> Result<BaseDamage, anyhow::Error> {
+    fn parse_projectile_component(projectile_component: &XmlNode) -> Result<ProjectileComponentDefinition, anyhow::Error> {
         let mut damage_by_types = HashMap::new();
 
         let mut has_velocity_dependent_damage = false;
-        let mut velocity: VelocityDependentDamage  = Default::default();
+        let mut velocity: VelocityDependentDamageConfig  = Default::default();
 
         for (name, value) in projectile_component.attributes() {
             match name {
@@ -208,7 +208,7 @@ impl ProjectileLibraryInner {
         }
 
         let mut has_explosion = false;
-        let mut explosion: ExplosionDamage = Default::default();
+        let mut explosion: ExplosionConfig = Default::default();
         let explosion_config = projectile_component
             .find_descendant("config_explosion");
         if let Some(explosion_config) = explosion_config {
@@ -236,10 +236,10 @@ impl ProjectileLibraryInner {
         let explosion = has_explosion.then_some(explosion);
         let velocity = has_velocity_dependent_damage.then_some(velocity);
 
-        Ok(BaseDamage { damage_by_types, explosion, critical: None, velocity })
+        Ok(ProjectileComponentDefinition { damage_by_types, explosion, velocity })
     }
 
-    fn parse_xml_tree(path: &Path) -> Result<BaseDamage, anyhow::Error> {
+    fn parse_xml_tree(path: &Path) -> Result<ProjectileComponentDefinition, anyhow::Error> {
         let document = XmlDocument::parse(path)?;
 
         let Some(entity) = document.find_descendant("Entity") else {

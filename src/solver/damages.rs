@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::solver::projectile_definition::{DamageTypes, ExplosionDamage};
+use crate::solver::projectile_definition::{DamageTypes, ExplosionConfig};
 
 /// Nominal damage of a projectile without critical.
 /// 
@@ -14,7 +14,7 @@ use crate::solver::projectile_definition::{DamageTypes, ExplosionDamage};
 #[derive(Debug, Clone)]
 pub struct NominalDamage {
     pub damage_by_types: HashMap<DamageTypes, f64>,
-    pub explosion: Option<ExplosionDamage>,
+    pub explosion: Option<ExplosionConfig>,
 }
 
 #[derive(Debug, Clone)]

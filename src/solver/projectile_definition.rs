@@ -73,7 +73,7 @@ impl TryFrom<&str> for DamageTypes {
 /// 
 /// See https://noita.wiki.gg/wiki/Spells_With_Damage_Scaled_By_Speed
 #[derive(Debug, Clone)]
-pub struct VelocityDependentDamage {
+pub struct VelocityDependentDamageConfig {
     pub initial_speed_min: f64,
     pub initial_speed_max: f64,
     
@@ -87,7 +87,7 @@ pub struct VelocityDependentDamage {
     pub damage_scale_max_speed: f64,
 }
 
-impl Default for VelocityDependentDamage {
+impl Default for VelocityDependentDamageConfig {
     fn default() -> Self {
         Self {
             initial_speed_min: 60.0,
@@ -99,21 +99,6 @@ impl Default for VelocityDependentDamage {
     }
 }
 
-/// Configuration for Critical Damage.
-/// 
-/// Critical damage applies to all types of damage of a projectile.
-/// 
-/// See https://noita.wiki.gg/wiki/Documentation:_ConfigDamageCritical,
-/// https://noita.wiki.gg/wiki/Critical_hit
-#[derive(Debug, Clone)]
-pub struct CriticalDamage {
-    pub chance: i32,
-    /// Based on my research this multiplier is never set, and is always
-    /// defaulted to 0.0. The critical multiplier is determined by
-    /// [`Self::chance`] instead.
-    pub multiplier: f64
-}
-
 /// Configuration for Explosion Damage.
 /// 
 /// Some projectiles such as bombs can explode and deal explosion damage.
@@ -122,36 +107,34 @@ pub struct CriticalDamage {
 /// effects. From my observation in the game, it seems that critical of a
 /// projectile does not change the damage of its explosion.
 /// 
+/// *Note:* `ConfigDamageCritical` config is ignored.
+/// 
 /// See https://noita.wiki.gg/wiki/Documentation:_ConfigExplosion
 #[derive(Debug, Clone)]
-pub struct ExplosionDamage {
+pub struct ExplosionConfig {
     /// Explosion damage is typed as [`DamageTypes::Explosion`]
     pub damage: f64,
-    pub radius: f64,
-    /// I cannot find any instance of `ConfigExplosion` that includes
-    /// `ConfigDamageCritical`. Maybe it is not necessary.
-    pub critical: Option<CriticalDamage>
+    pub radius: f64
 }
 
-impl Default for ExplosionDamage {
+impl Default for ExplosionConfig {
     fn default() -> Self {
         Self {
             damage: 5.0,
-            radius: 20.0,
-            critical: None
+            radius: 20.0
         }
     }
 }
 
-/// Configuration for base damage of a projectile, as defined in the XML file.
+/// Definition of a projectile that are needed, as defined in the XML file.
+/// 
+/// *Note:* `ConfigDamageCritical` config is ignored. No projectiles as of now
+/// uses it.
 /// 
 /// See https://noita.wiki.gg/wiki/Documentation:_ProjectileComponent
 #[derive(Debug, Clone)]
-pub struct BaseDamage {
+pub struct ProjectileComponentDefinition {
     pub damage_by_types: HashMap<DamageTypes, f64>,
-    pub explosion: Option<ExplosionDamage>,
-    /// I cannot find any instance of `ProjectileComponent` that includes
-    /// `ConfigDamageCritical`. Maybe it is only used for runtime computation.
-    pub critical: Option<CriticalDamage>,
-    pub velocity: Option<VelocityDependentDamage>
+    pub explosion: Option<ExplosionConfig>,
+    pub velocity: Option<VelocityDependentDamageConfig>
 }
