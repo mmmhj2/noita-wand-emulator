@@ -2,19 +2,85 @@
 
 use std::collections::HashMap;
 
-use crate::solver::projectile_definition::{DamageTypes, ExplosionConfig};
+use crate::solver::projectile_definition::{ExplosionConfig};
 
-/// Nominal damage of a projectile without critical.
+
+/// Damage types dealt by a projectile.
 /// 
-/// Calculated by applying the shot state modifiers onto the projectile.
-/// 
-/// **Note:** Some projectile modifiers such as Blood to Power mutate the shot
-/// state in such way that it depends on the state of the ECS. For such
-/// modifiers to work, you needs to set up the ECS emulation correctly.
-#[derive(Debug, Clone)]
-pub struct NominalDamage {
-    pub damage_by_types: HashMap<DamageTypes, f64>,
-    pub explosion: Option<ExplosionConfig>,
+/// Defined by `ConfigDamagesByType` in `ProjectileComponent`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum DamageTypes {
+    Melee,
+    /// Note that projectile damage and Projectile-typed damage are different.
+    /// For example, Holy Lance (`lance_holy.xml`) projectiles have only Holy-
+    /// typed damages.
+    /// 
+    /// Projectiles that have Projectile-typed damages have two paths:
+    ///  - Set the `damage` field directly in the `ProjectileComponent`, which
+    ///    assumes a Projectile-typed damage;
+    ///  - Set the `projectile` field via `ConfigDamagesByType`. (I cannot find
+    ///    any instances that use this path.)
+    /// 
+    /// These two paths can coexist for projectiles that both have Projectile-
+    /// typed damage and other typed damages such as Firebolt (`grenade.xml`).
+    /// 
+    /// For projectiles like Holy Lance, `damage` field is typically set to 0,
+    /// and `projectile` field is undefined.
+    /// 
+    /// It is unclear what happens if `ConfigDamagesByType/@projectile`
+    /// overwrites `ProjectileComponent/@damage`. We should panic in such cases.
+    Projectile,
+    Explosion,
+    Electricity,
+    Fire,
+    Drill,
+    Slice,
+    Ice,
+    Healing,
+    PhysicsHit,
+    Radioactive,
+    Poison,
+    Overeating,
+    Curse,
+    Holy
+}
+
+impl TryFrom<&str> for DamageTypes {
+    type Error = anyhow::Error;
+
+    fn try_from(v: &str) -> Result<Self, Self::Error> {
+        // TODO: Seems to be O(nk). Optimize this if possible.
+        match v {
+            "melee"         => Ok(Self::Melee),
+            "projectile"    => Ok(Self::Projectile),
+            "explosion"     => Ok(Self::Explosion),
+            "electricity"   => Ok(Self::Electricity),
+            "fire"          => Ok(Self::Fire),
+            "drill"         => Ok(Self::Drill),
+            "slice"         => Ok(Self::Slice),
+            "ice"           => Ok(Self::Ice),
+            "healing"       => Ok(Self::Healing),
+            "physics_hit"   => Ok(Self::PhysicsHit),
+            "radioactive"   => Ok(Self::Radioactive),
+            "poison"        => Ok(Self::Poison),
+            "overeating"    => Ok(Self::Overeating),
+            "curse"         => Ok(Self::Curse),
+            "holy"          => Ok(Self::Holy),
+            _ => Err(anyhow::anyhow!("unrecognised damage type {}", v))
+        }
+    }
+}
+
+pub type DamageByTypes = HashMap<DamageTypes, f64>;
+
+pub trait HasDamageByTypes {
+    fn get_damage(&self, dtype: DamageTypes) -> f64;
+    fn set_damage(&mut self, dtype: DamageTypes, value: f64);
+
+    fn add_damage(&mut self, dtype: DamageTypes, delta: f64) {
+        let d = self.get_damage(dtype);
+        self.set_damage(dtype, d + delta);
+    }
 }
 
 #[derive(Debug, Clone)]

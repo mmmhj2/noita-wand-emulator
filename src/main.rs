@@ -1,5 +1,8 @@
 use std::path::PathBuf;
 
+use crate::utils::call_graph::stack_frames::ProjectileStackFrame::ProjectileSpawn;
+use crate::{solver::nominal_damage::NominalDamage, utils::call_graph::stack_frames::ProjectileSpawnStackFrame};
+
 use crate::{driver::{Driver, Spell}, solver::environ::Solver, utils::call_graph::stack_frames::{ActionStackFrame, ProjectileStackFrame}, solver::projectile_lib::ProjectileLibrary};
 
 mod lua_vm;
@@ -79,6 +82,14 @@ fn main() {
         0
     );
 
-    let nominal = solver.solve_nominal(&tracker.get_projectile_stack_tracker().get_call_tree(), 1);
-    println!("Nominal damage: {:?}", nominal);
+
+    if let ProjectileSpawn(projectile) 
+        = tracker.get_projectile_stack_tracker()
+            .get_call_tree()
+            .data(1) {
+        let nominal = NominalDamage::solve(&solver, &projectile.file);
+        println!("Nominal damage: {:?}", nominal);
+    } else {
+        panic!()
+    }
 }

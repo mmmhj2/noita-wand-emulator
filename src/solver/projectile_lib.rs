@@ -6,7 +6,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 use quick_xml::XmlVersion;
 
-use crate::solver::projectile_definition::{ProjectileComponentDefinition, DamageTypes, ExplosionConfig, VelocityDependentDamageConfig};
+use crate::solver::{damages::DamageTypes, projectile_definition::{ExplosionConfig, ProjectileComponentDefinition, VelocityDependentDamageConfig}};
 
 /// A single XML element with its attributes and children.
 ///
@@ -322,7 +322,7 @@ impl ProjectileLibrary {
 #[cfg(test)]
 mod test {
     use std::{fs, path::PathBuf};
-    use crate::solver::projectile_definition::DamageTypes::*;
+    use crate::solver::damages::DamageTypes::*;
     use super::*;
 
     #[test]
