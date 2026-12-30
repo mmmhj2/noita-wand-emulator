@@ -34,9 +34,6 @@ fn high_damage_wands_crit() {
     let vm = lua_vm::LuaVM::try_new(path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 
-    common::print_action_call_tree(&vm);
-    common::print_projectile_call_tree(&vm);
-
     let projectiles = vm.get_tracker()
         .get_projectile_stack_tracker();
     let projectile_lib = common::load_projectile_library();
@@ -60,7 +57,7 @@ fn high_damage_wands_crit() {
                 .unwrap_or(0.0);
         }
     }
-
-    println!("Total projectile damage: {:e}", total_projectile_damage * 25.0);
-
+    total_projectile_damage *= 25.0;
+    println!("Total projectile damage: {:e}", total_projectile_damage);
+    assert!(common::relative_error(total_projectile_damage, 4.61e12) <= 0.1)
 }

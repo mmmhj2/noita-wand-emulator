@@ -49,3 +49,13 @@ pub fn load_projectile_library() -> ProjectileLibrary {
     let path = PathBuf::from("./resources/");
     ProjectileLibrary::parse(&path).unwrap()
 }
+
+/// Calculate relative value of two floating point values.
+/// 
+/// Assumes `value` ~= `true_value`, or suffers from catastrophic cancellation.
+/// 
+/// TODO: maybe use `num` or `num_traits` for generic?
+pub fn relative_error(value: f64, true_value: f64) -> f64
+{
+    (value - true_value) / value
+}
