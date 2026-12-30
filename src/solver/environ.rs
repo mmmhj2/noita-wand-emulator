@@ -18,11 +18,17 @@ pub struct MaterialStainConfig {
 impl Default for MaterialStainConfig {
     fn default() -> Self {
         Self {
-            water: false,
-            blood: false,
-            oil: false,
-            fire: false
+            water: true,
+            blood: true,
+            oil: true,
+            fire: true
         }
+    }
+}
+
+impl MaterialStainConfig {
+    pub fn any(&self) -> bool {
+        self.water & self.blood & self.oil & self.fire
     }
 }
 
@@ -68,24 +74,9 @@ impl Solver {
         }
     }
 
-    fn add_damage(damages_by_type:&mut HashMap<DamageTypes, f64>, damage: f64, damage_type: DamageTypes) {
-        use std::collections::hash_map::Entry;
-        if damage > 0.0 {
-            match damages_by_type.entry(damage_type) {
-                Entry::Occupied(mut o) => {
-                    o.insert(o.get() + damage);
-                },
-                Entry::Vacant(v) => {
-                    v.insert_entry(damage);
-                },
-            }
-        }
-        
-    }
-
     pub fn get_projectile_lib(&self) -> &ProjectileLibrary { &self.projectile_lib }
     pub fn get_shot_state(&self) -> &ShotState { &self.shot_state }
-
+    pub fn get_material_stain_config(&self) -> &MaterialStainConfig { &self.stain }
 
     /// Get the definition of a projectile.
     /// 

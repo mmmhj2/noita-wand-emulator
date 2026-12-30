@@ -2,7 +2,7 @@
 
 use std::default;
 
-use crate::solver::{damages::{DamageByTypes, DamageTypes, HasDamageByTypes}, environ::Solver};
+use crate::solver::{damages::{DamageByTypes, DamageTypes, HasDamageByTypes}, environ::{MaterialStainConfig, Solver}};
 
 #[derive(Debug, Clone)]
 pub struct CriticalDamage {
@@ -13,11 +13,12 @@ pub struct CriticalDamage {
     /// Critical chances greater than 100% will be converted to critical hit
     /// modifier, which is reflected in the [`Self::damage`] field.
     pub chance: i64,
-    /// Damage if the hit entity is stained by all possible stains.
+    /// Damage if the hit entity is stained.
     /// 
-    /// This field exists if such special modifiers exist. In such case a
-    /// critical hit is guaranteed.
-    pub damage_if_stained: Option<DamageByTypes>
+    /// This field exists if such special modifiers exist, and solver indicates
+    /// that corresponding stains exist. In such case a critical hit is
+    /// guaranteed.
+    pub damage_with_stain: Option<DamageByTypes>
 }
 
 #[derive(Debug, Default)]
@@ -31,6 +32,13 @@ struct SpecialCriticalModifierCount {
 impl SpecialCriticalModifierCount {
     pub fn any(&self) -> bool {
         self.water > 0 || self.blood > 0 || self.oil > 0 || self.fire > 0
+    }
+
+    pub fn matches(&self, stain: &MaterialStainConfig) -> bool {
+        (self.water > 0 && stain.water) ||
+        (self.blood > 0 && stain.blood) ||
+        (self.oil   > 0 && stain.oil  ) ||
+        (self.fire  > 0 && stain.fire )
     }
 }
 
@@ -100,12 +108,13 @@ impl CriticalDamage {
         }
 
         let special_modifiers = Self::count_modifiers(solver);
-        let damage_if_stained = if special_modifiers.any() {
+        let stain = solver.get_material_stain_config();
+        let damage_with_stain = if special_modifiers.matches(stain) {
             let crit_chance = crit_chance + 
-                100.0 * special_modifiers.blood as f64 +
-                100.0 * special_modifiers.fire as f64 +
-                100.0 * special_modifiers.oil as f64 +
-                100.0 * special_modifiers.water as f64;
+                if stain.blood { 100.0 * special_modifiers.blood as f64 } else { 0.0 } +
+                if stain.fire  { 100.0 * special_modifiers.fire  as f64 } else { 0.0 } +
+                if stain.oil   { 100.0 * special_modifiers.oil   as f64 } else { 0.0 } +
+                if stain.water { 100.0 * special_modifiers.water as f64 } else { 0.0 };
             let crit_mult = Self::get_mult_from_chance(crit_chance);
             let mut damage = DamageByTypes::new();
             for dtype in DamageTypes::iter() {
@@ -116,7 +125,7 @@ impl CriticalDamage {
             None
         };
 
-        Self { damage, chance, damage_if_stained }
+        Self { damage, chance, damage_with_stain }
     }
 }
 
@@ -159,9 +168,7 @@ _draw_actions_for_shot(true)
                 .get_call_tree()
                 .data(1) {
             let nominal = NominalDamage::solve(&solver, &projectile.file);
-            println!("Nominal damage: {:?}", nominal);
-
-           CriticalDamage::solve(&solver, &nominal)
+            CriticalDamage::solve(&solver, &nominal)
         } else {
             panic!()
         }
@@ -179,7 +186,7 @@ _draw_actions_for_shot(true)
 
         let crit = eval(&SPELLS);
         assert_eq!(crit.chance, 15);
-        assert_eq!(crit.damage_if_stained, None);
+        assert_eq!(crit.damage_with_stain, None);
     }
 
     #[test]
@@ -197,10 +204,10 @@ _draw_actions_for_shot(true)
         let crit = eval(&SPELLS);
         assert_eq!(crit.chance, 1);
         
-        if let Some(v) = &crit.damage_if_stained {
+        if let Some(v) = &crit.damage_with_stain {
 
         } else {
-            panic!("damage_if_stained not found");
+            panic!("damage_with_stain not found");
         }
     }
 }
