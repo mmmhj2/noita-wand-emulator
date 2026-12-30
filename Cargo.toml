@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
 log = "0.4.35"
 mlua = { version = "0.12.3", features = ["anyhow", "lua51", "vendored"] }
 quick-xml = "0.43.0"
