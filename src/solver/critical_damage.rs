@@ -190,7 +190,7 @@ _draw_actions_for_shot(true)
     }
 
     #[test]
-    fn special_critical_damage() {
+    fn special_critical_damage_no_stain() {
         const SPELLS: [&'static str; 5] = [
             "HITFX_BURNING_CRITICAL_HIT",
             "HITFX_CRITICAL_WATER",
@@ -203,11 +203,22 @@ _draw_actions_for_shot(true)
 
         let crit = eval(&SPELLS);
         assert_eq!(crit.chance, 1);
-        
-        if let Some(v) = &crit.damage_with_stain {
+        assert_eq!(crit.damage_with_stain, None);
+    }
 
-        } else {
-            panic!("damage_with_stain not found");
-        }
+    #[test]
+    fn special_critical_damage_with_stain() {
+        const SPELLS: [&'static str; 4] = [
+            "HITFX_CRITICAL_WATER",
+            "BURST_2",
+            "SLOW_BULLET",
+            "MATERIAL_WATER"
+        ];
+
+        simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init().unwrap();
+
+        let crit = eval(&SPELLS);
+        assert_eq!(crit.chance, 1);
+        assert!(matches!(crit.damage_with_stain, Some(..)));
     }
 }
