@@ -111,10 +111,10 @@ impl CriticalDamage {
         let stain = solver.get_material_stain_config();
         let damage_with_stain = if special_modifiers.matches(stain) {
             let crit_chance = crit_chance + 
-                if stain.blood { 100.0 * special_modifiers.blood as f64 } else { 0.0 } +
-                if stain.fire  { 100.0 * special_modifiers.fire  as f64 } else { 0.0 } +
-                if stain.oil   { 100.0 * special_modifiers.oil   as f64 } else { 0.0 } +
-                if stain.water { 100.0 * special_modifiers.water as f64 } else { 0.0 };
+                if stain.blood { 1.0 * special_modifiers.blood as f64 } else { 0.0 } +
+                if stain.fire  { 1.0 * special_modifiers.fire  as f64 } else { 0.0 } +
+                if stain.oil   { 1.0 * special_modifiers.oil   as f64 } else { 0.0 } +
+                if stain.water { 1.0 * special_modifiers.water as f64 } else { 0.0 };
             let crit_mult = Self::get_mult_from_chance(crit_chance);
             let mut damage = DamageByTypes::new();
             for dtype in DamageTypes::iter() {
