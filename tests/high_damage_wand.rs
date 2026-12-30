@@ -3,7 +3,7 @@
 //! Most are from https://noita.wiki.gg/wiki/Expert_Guide:_High_Damage_Wands
 
 use std::path::PathBuf;
-use noita_rust_intepreter::{lua_vm, solver::{critical_damage::CriticalDamage, damages::DamageTypes, environ::Solver, nominal_damage::NominalDamage, velocity_dependent_damage::MaximalVelocityDamage::{self, Conditional, Unconditional}}, utils::call_graph::stack_frames::{ProjectileSpawnStackFrame, ProjectileStackFrame::ProjectileSpawn}};
+use noita_rust_intepreter::{lua_vm, solver::{critical_damage::CriticalDamage, damages::{DamageTypes, HasDamageByTypes}, environ::Solver, nominal_damage::NominalDamage, velocity_dependent_damage::MaximalVelocityDamage::{self, Conditional, Unconditional}}, utils::call_graph::stack_frames::{ProjectileSpawnStackFrame, ProjectileStackFrame::ProjectileSpawn}};
 mod common;
 
 #[test]
@@ -49,12 +49,7 @@ fn high_damage_wands_crit() {
             let nominal = NominalDamage::solve(&solver, &stack_frame.file);
             let critical = CriticalDamage::solve(&solver, &nominal);
             println!("{}: \n\t{:?}\n\t{:?}", &stack_frame.file, nominal, critical);
-            total_projectile_damage += critical.damage_with_stain
-                .as_ref()
-                .unwrap()
-                .get(&DamageTypes::Projectile)
-                .cloned()
-                .unwrap_or(0.0);
+            total_projectile_damage += critical.get_damage(DamageTypes::Projectile);
         }
     }
     total_projectile_damage *= 25.0;
@@ -116,12 +111,7 @@ fn high_damage_wands_velocity() {
             } else if let Conditional(mult) = velocity {
                 mult
             } else {
-                critical.damage_with_stain
-                    .as_ref()
-                    .unwrap()
-                    .get(&DamageTypes::Projectile)
-                    .cloned()
-                    .unwrap_or(0.0)
+                critical.get_damage(DamageTypes::Projectile)
             };
         }
     }

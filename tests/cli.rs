@@ -117,7 +117,7 @@ fn full_report_contains_traces_and_damage() {
         "{report}"
     );
     assert!(
-        report.contains("    CriticalDamage: CriticalDamage {"),
+        report.contains("    CriticalDamage: IndependentOnState("),
         "{report}"
     );
     assert!(

@@ -1,24 +1,23 @@
 //! Solver for critical damage
 
-use std::default;
-
 use crate::solver::{damages::{DamageByTypes, DamageTypes, HasDamageByTypes}, environ::{MaterialStainConfig, Solver}};
 
 #[derive(Debug, Clone)]
-pub struct CriticalDamage {
-    pub damage: DamageByTypes,
-    /// Chances of critical hit in percentage.
-    /// 
-    /// Can be greater than 100%, which indicates a certain critical hit.
-    /// Critical chances greater than 100% will be converted to critical hit
-    /// modifier, which is reflected in the [`Self::damage`] field.
-    pub chance: i64,
-    /// Damage if the hit entity is stained.
-    /// 
-    /// This field exists if such special modifiers exist, and solver indicates
-    /// that corresponding stains exist. In such case a critical hit is
-    /// guaranteed.
-    pub damage_with_stain: Option<DamageByTypes>
+pub enum CriticalDamage {
+    /// Critical damage is independent of the target's material stains.
+    ///
+    /// The first field is the critical damage, and the second is the critical
+    /// chance in percent. A chance above 100% guarantees a critical hit and
+    /// contributes extra multiplier to the damage.
+    Independent(DamageByTypes, i64),
+    /// Critical damage depends on the target's material stains.
+    ///
+    /// This is likely the case if the projectile group contains spells such as
+    /// *Critical On Bloody Enemies*, and the configured stains match at least
+    /// one such modifier. In that case a critical hit is guaranteed, and this
+    /// variant presents the maximal possible critical damage under the current
+    /// configuration.
+    DependentMaximal(DamageByTypes)
 }
 
 #[derive(Debug, Default)]
@@ -44,11 +43,17 @@ impl SpecialCriticalModifierCount {
 
 impl HasDamageByTypes for CriticalDamage {
     fn get_damage(&self, dtype: super::damages::DamageTypes) -> f64 {
-        self.damage.get(&dtype).cloned().unwrap_or(0.0)
+        let damage = match self {
+            Self::Independent(damage, _) | Self::DependentMaximal(damage) => damage,
+        };
+        damage.get(&dtype).cloned().unwrap_or(0.0)
     }
 
     fn set_damage(&mut self, dtype: super::damages::DamageTypes, value: f64) {
-        self.damage.insert(dtype, value);
+        let damage = match self {
+            Self::Independent(damage, _) | Self::DependentMaximal(damage) => damage,
+        };
+        damage.insert(dtype, value);
     }
 }
 
@@ -125,7 +130,11 @@ impl CriticalDamage {
             None
         };
 
-        Self { damage, chance, damage_with_stain }
+        if let Some(damage) = damage_with_stain {
+            Self::DependentMaximal(damage)
+        } else {
+            Self::Independent(damage, chance)
+        }
     }
 }
 
@@ -182,11 +191,10 @@ _draw_actions_for_shot(true)
             "SLOW_BULLET"
         ];
 
-        simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init().unwrap();
+        let _ = simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init();
 
         let crit = eval(&SPELLS);
-        assert_eq!(crit.chance, 15);
-        assert_eq!(crit.damage_with_stain, None);
+        assert!(matches!(crit, CriticalDamage::Independent(_, 15)));
     }
 
     #[test]
@@ -199,11 +207,10 @@ _draw_actions_for_shot(true)
             "SLOW_BULLET"
         ];
 
-        simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init().unwrap();
+        let _ = simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init();
 
         let crit = eval(&SPELLS);
-        assert_eq!(crit.chance, 1);
-        assert_eq!(crit.damage_with_stain, None);
+        assert!(matches!(crit, CriticalDamage::Independent(_, 1)));
     }
 
     #[test]
@@ -215,10 +222,9 @@ _draw_actions_for_shot(true)
             "MATERIAL_WATER"
         ];
 
-        simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init().unwrap();
+        let _ = simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init();
 
         let crit = eval(&SPELLS);
-        assert_eq!(crit.chance, 1);
-        assert!(matches!(crit.damage_with_stain, Some(..)));
+        assert!(matches!(crit, CriticalDamage::DependentMaximal(_)));
     }
 }

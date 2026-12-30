@@ -1,6 +1,6 @@
 //! Solver for velocity-dependent projectile damage.
 
-use crate::solver::{critical_damage::CriticalDamage, damages::{DamageByTypes, DamageTypes, HasDamageByTypes}, environ::Solver, velocity_dependent_damage::MaximalVelocityDamage::{Conditional, NotApplicable, Unconditional}};
+use crate::solver::{critical_damage::CriticalDamage, damages::{DamageTypes, HasDamageByTypes}, environ::Solver, velocity_dependent_damage::MaximalVelocityDamage::{Conditional, NotApplicable, Unconditional}};
 
 #[derive(Debug, Clone)]
 pub enum MaximalVelocityDamage {
@@ -88,12 +88,7 @@ impl MaximalVelocityDamage {
         };
         let vdd = projectile.velocity.as_ref().unwrap();
 
-        // TODO: clean up this temp patchwork
-        let base_damage = if let Some(stained) = &base_damage.damage_with_stain {
-            stained.get(&DamageTypes::Projectile).cloned().unwrap_or(0.0)
-        } else {
-            base_damage.get_damage(DamageTypes::Projectile)
-        };
+        let base_damage = base_damage.get_damage(DamageTypes::Projectile);
         if base_damage == 0.0 {
             log::warn!("Projectile does not have any projectile-typed damage.");
             return NotApplicable;
