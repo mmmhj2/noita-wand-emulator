@@ -9,8 +9,12 @@ operates by:
    more insight;
 3. reimplementing some critcal Lua functions for even more detailed tracings.
 
+Aside from the emulator, a damage solver is provided to reconstruct damage from
+emulated projectile statistics.
+
 TODO:
-- [ ] more structured and organized tracking (e.g. trigger action groups, per projectile damage, ECS mutation tracking);
+- [X] more structured and organized tracking (e.g. trigger action groups, per
+  projectile damage, ECS mutation tracking);
 - [ ] better emulated ECS interfaces, for more complex spells such as Blood to
   Power or even Spells to Power;
 - [ ] even more control over internal mechanisms such as recursion limits;
