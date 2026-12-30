@@ -13,7 +13,7 @@ struct CallTreeNode <T> {
     pub callee: Vec<NodeId>
 }
 
-impl <T> CallTreeNode<T> {
+impl<T> CallTreeNode<T> {
     pub fn new(node: T) -> Self {
         Self { data: node, callee: Vec::new() }
     }
@@ -26,9 +26,22 @@ pub struct CallTree <T> {
     roots: Vec<NodeId>
 }
 
-impl <T> CallTree<T> {
+impl<T> CallTree<T> {
     pub fn new() -> Self {
-        Self { arena: Vec::new(), current_stack: VecDeque::new(), roots: Vec::new() }
+        Self {
+            arena: Vec::new(),
+            current_stack: VecDeque::new(),
+            roots: Vec::new(),
+        }
+    }
+
+    pub fn clear(&mut self) {
+        if !self.current_stack.is_empty() {
+            log::warn!("Call tree cleared with an active stack. `pop()` may panic.");
+        }
+        self.arena.clear();
+        self.current_stack.clear();
+        self.roots.clear();
     }
 
     pub fn push(&mut self, node: T) {
@@ -36,9 +49,7 @@ impl <T> CallTree<T> {
         self.arena.push(CallTreeNode::new(node));
 
         if let Some(stack_top) = self.current_stack.back() {
-            self.arena.index_mut(*stack_top)
-                .callee
-                .push(current_idx);
+            self.arena.index_mut(*stack_top).callee.push(current_idx);
         }
 
         self.current_stack.push_back(current_idx);
@@ -113,7 +124,12 @@ impl <T> CallTree<T> {
         &self.roots
     }
 
-    fn depth_first_traversal_internal(&self, func: &impl Fn(&T, usize) -> (), index: NodeId, depth: usize) {
+    fn depth_first_traversal_internal(
+        &self,
+        func: &impl Fn(&T, usize) -> (),
+        index: NodeId,
+        depth: usize,
+    ) {
         let node = self.arena.index(index);
         func(&node.data, depth);
         for callee in &node.callee {
@@ -121,7 +137,12 @@ impl <T> CallTree<T> {
         }
     }
 
-    fn depth_first_traversal_mut_internal(&self, func: &mut impl FnMut(&T, usize) -> (), index: NodeId, depth: usize) {
+    fn depth_first_traversal_mut_internal(
+        &self,
+        func: &mut impl FnMut(&T, usize) -> (),
+        index: NodeId,
+        depth: usize,
+    ) {
         let node = self.arena.index(index);
         func(&node.data, depth);
         for callee in &node.callee {
@@ -154,16 +175,20 @@ impl <T> CallTree<T> {
 
 #[cfg(test)]
 mod test {
-    use std::fmt::Display;
     use super::*;
+    use std::fmt::Display;
 
     fn print_tree<T>(node: &T, depth: usize)
-    where T: Display {
+    where
+        T: Display,
+    {
         println!("{}{}", "\t".repeat(depth), node);
     }
 
     fn print_tree_to_string<T>(strings: &mut Vec<String>, node: &T, depth: usize)
-    where T: Display {
+    where
+        T: Display,
+    {
         strings.push(format!("{}{}", "-".repeat(depth), node));
     }
 
