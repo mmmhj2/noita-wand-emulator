@@ -315,6 +315,26 @@ impl ProjectileLibraryInner {
         Some(comps[idx..].iter().collect())
     }
 
+    /// Normalize a projectile path relative to the directory being parsed.
+    fn normalize_projectile_path(path: &Path, root_dir: &Path) -> Option<PathBuf> {
+        if let Ok(relative) = path.strip_prefix(root_dir) {
+            if relative
+                .components()
+                .next()
+                .is_some_and(|component| component.as_os_str() == "data")
+            {
+                return Some(relative.to_path_buf());
+            }
+            if root_dir.file_name() == Some(OsStr::new("data")) {
+                return Some(Path::new("data").join(relative));
+            }
+            if root_dir.join("data").is_dir() {
+                return None;
+            }
+        }
+        Self::strip_to_data(path)
+    }
+
     pub fn parse(root_dir: &Path) -> Result<Self, anyhow::Error> {
         let mut library = HashMap::new();
 
@@ -327,9 +347,17 @@ impl ProjectileLibraryInner {
 
             match parsed_result {
                 Ok(ok) => {
-                    let normalized_path = Self::strip_to_data(&file)
-                        .expect("all XML files should be in the data directory");
-                    library.insert(normalized_path, ok);
+                    match Self::normalize_projectile_path(&file, root_dir) {
+                        Some(normalized_path) => {
+                            library.insert(normalized_path, ok);
+                        },
+                        None => {
+                            log::warn!(
+                                "failed to normalize {}: path is not under a `data` directory. this file is ignored",
+                                file.to_string_lossy()
+                            );
+                        }
+                    }
                 },
                 Err(err) => {
                     log::warn!("failed to parse {}: {}. this file is ignored", file.to_string_lossy(), err)

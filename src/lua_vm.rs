@@ -1,16 +1,21 @@
 //! Execution virtual machine for Noita Lua scripts.
 
-use std::path::PathBuf;
 use mlua::Lua;
+use std::path::PathBuf;
 
-use crate::lua_vm::{injection::{PatcherConfig, apply_patches_postload, apply_patches_preload}, tracker::Tracker};
+use crate::lua_vm::{
+    injection::{apply_patches_postload, apply_patches_preload},
+    tracker::Tracker,
+};
 
 mod injection;
 pub mod tracker;
 
+pub use injection::{PatcherConfig, EcsEmulationConfig};
+
 pub struct LuaVM {
     vm: Lua,
-    tracker: Tracker
+    tracker: Tracker,
 }
 
 /// Extracted from `gun.lua`
@@ -51,15 +56,27 @@ __globaldata = nil
 "#;
 
 impl LuaVM {
-    /// Falliable method to create the VM.
-    /// 
+    /// Falliable method to create the VM with the default ECS emulation config.
+    ///
     /// Parameters
     /// ---
-    /// - `path`: Path to the data folder containing all related scripts.
-    pub fn try_new(mut path: PathBuf) -> Result<Self, anyhow::Error> {
+    /// - `path`: Path to the resource root containing `data/`.
+    pub fn try_new(path: PathBuf) -> Result<Self, anyhow::Error> {
+        Self::try_new_with_ecs_config(path, PatcherConfig::default())
+    }
+
+    /// Falliable method to create the VM with an explicit ECS emulation config.
+    ///
+    /// Parameters
+    /// ---
+    /// - `path`: Path to the resource root containing `data/`.
+    /// - `ecs_config`: Initial HP and money used by the emulated ECS.
+    pub fn try_new_with_ecs_config(
+        mut path: PathBuf,
+        config: PatcherConfig,
+    ) -> Result<Self, anyhow::Error> {
         let lua = Lua::new();
         let tracker = Tracker::new();
-        let config: PatcherConfig = Default::default();
 
         apply_patches_preload(&lua, &tracker, &config)?;
 
