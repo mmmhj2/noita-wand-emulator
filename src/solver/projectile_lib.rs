@@ -254,12 +254,12 @@ impl ProjectileLibraryInner {
         let document = XmlDocument::parse(path)?;
 
         let Some(entity) = document.find_descendant("Entity") else {
-            log::warn!("Ignored due to missing Entity tag");
+            log::warn!("file {} ignored due to missing Entity tag", path.to_string_lossy());
             return Err(anyhow::anyhow!("missing Entity tag"));
         };
 
         let Some(projectile_component) = entity.find_descendant("ProjectileComponent") else {
-            log::warn!("Ignored due to missing ProjectileComponent tag");
+            log::warn!("file {} ignored due to missing ProjectileComponent tag", path.to_string_lossy());
             return Err(anyhow::anyhow!("missing ProjectileComponent tag"));
         };
 
@@ -278,7 +278,7 @@ impl ProjectileLibraryInner {
         let xml_files = Self::collect_xml_files(root_dir)?;
 
         for file in xml_files {
-            log::info!("Parsing {}.", file.to_string_lossy());
+            log::trace!("parsing projectile file {}.", file.to_string_lossy());
             // A malformed file must not abort loading the whole library.
             let parsed_result = Self::parse_xml_tree(&file);
 
