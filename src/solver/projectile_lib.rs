@@ -1,12 +1,12 @@
 //! Library for definition of all projectiles
 
-use std::{collections::HashMap, ffi::OsStr, fs, path::{Path, PathBuf}, rc::Rc};
+use std::{cell::OnceCell, collections::HashMap, ffi::OsStr, fs, path::{Path, PathBuf}, rc::Rc};
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 use quick_xml::XmlVersion;
 
-use crate::solver::{damages::DamageTypes, projectile_definition::{ExplosionConfig, ProjectileComponentDefinition, VelocityDependentDamageConfig}};
+use crate::solver::{damages::DamageTypes, projectile_definition::{ExplosionConfig, ProjectileComponentDefinition, ProjectileType, VelocityDependentDamageConfig}};
 
 /// A single XML element with its attributes and children.
 ///
@@ -153,8 +153,8 @@ impl ProjectileLibraryInner {
     }
 
     fn parse_projectile_component(projectile_component: &XmlNode) -> Result<ProjectileComponentDefinition, anyhow::Error> {
+        let mut projectile_type: OnceCell<ProjectileType> = OnceCell::new();
         let mut damage_by_types = HashMap::new();
-
         let mut has_velocity_dependent_damage = false;
         let mut velocity: VelocityDependentDamageConfig  = Default::default();
 
@@ -181,8 +181,12 @@ impl ProjectileLibraryInner {
                     velocity.die_on_low_velocity = matches!(value, "true" | "True" | "1");
                 },
                 "damage_scale_max_speed" => {
-                    velocity.damage_scale_max_speed = value.parse::<f64>()?
+                    velocity.damage_scale_max_speed = value.parse::<f64>()?;
                 },
+                "projectile_type" => {
+                    projectile_type.set(ProjectileType::try_from(value)?)
+                        .map_err(|_| log::warn!("duplicated projectile_type definition"));
+                }
                 _ => {}
             }
         }
@@ -244,10 +248,13 @@ impl ProjectileLibraryInner {
             }
         }
 
+        // Defaults to Projectile types.
+        let projectile_type = projectile_type.take()
+            .unwrap_or(ProjectileType::Projectile);
         let explosion = has_explosion.then_some(explosion);
         let velocity = has_velocity_dependent_damage.then_some(velocity);
 
-        Ok(ProjectileComponentDefinition { damage_by_types, explosion, velocity })
+        Ok(ProjectileComponentDefinition { projectile_type, damage_by_types, explosion, velocity })
     }
 
     fn parse_xml_tree(path: &Path) -> Result<ProjectileComponentDefinition, anyhow::Error> {

@@ -4,6 +4,31 @@ use std::collections::HashMap;
 
 use crate::solver::damages::{DamageTypes, HasDamageByTypes};
 
+/// Projectile types
+/// 
+/// See https://noita.wiki.gg/wiki/Modding:_Enums#PROJECTILE_TYPE
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ProjectileType {
+    Projectile,
+    Lightning,
+    Verlet,
+    MaterialParticle
+}
+
+impl TryFrom<&str> for ProjectileType {
+    type Error = anyhow::Error;
+
+    fn try_from(v: &str) -> Result<Self, Self::Error> {
+        match v {
+            "PROJECTILE" => Ok(Self::Projectile),
+            "LIGHTNING" => Ok(Self::Lightning),
+            "VERLET" => Ok(Self::Verlet),
+            "MATERIAL_PARTICLE" => Ok(Self::MaterialParticle),
+            _ => Err(anyhow::anyhow!("unrecognised projectile type {}", v))
+        }
+    }
+}
+
 /// Configuration for projectiles with velocity dependent damage.
 /// 
 /// See https://noita.wiki.gg/wiki/Spells_With_Damage_Scaled_By_Speed
@@ -69,6 +94,7 @@ impl Default for ExplosionConfig {
 /// See https://noita.wiki.gg/wiki/Documentation:_ProjectileComponent
 #[derive(Debug, Clone)]
 pub struct ProjectileComponentDefinition {
+    pub projectile_type: ProjectileType,
     pub damage_by_types: HashMap<DamageTypes, f64>,
     pub explosion: Option<ExplosionConfig>,
     pub velocity: Option<VelocityDependentDamageConfig>

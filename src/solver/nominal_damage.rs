@@ -1,7 +1,7 @@
 
 use std::path::PathBuf;
 
-use crate::{solver::{damages::{DamageByTypes, DamageTypes, HasDamageByTypes}, environ::Solver, projectile_definition::ExplosionConfig}, utils::table::shot_state};
+use crate::{solver::{damages::{DamageByTypes, DamageTypes, HasDamageByTypes}, environ::Solver, projectile_definition::{ExplosionConfig, ProjectileType}}, utils::table::shot_state};
 
 /// Nominal damage of a projectile without critical.
 /// 
@@ -46,19 +46,27 @@ impl NominalDamage {
         projectile_name: &str
     ) -> Self {
         let shot_state = solver.get_shot_state();
-        let projectile_lib = solver.get_projectile_lib();
         if shot_state.damage_null_all > 0.0 {
             log::warn!("This projectile has possible null damage. \
             Currently nominal damage solver will always return 0 in this case.");
             return NominalDamage { damage_by_types: DamageByTypes::new(), explosion: None };
         }
-
+        
+        let projectile_lib = solver.get_projectile_lib();
         let projectile_file = PathBuf::from(projectile_name);
 
         log::info!("Using projectile file: {}", projectile_file.to_string_lossy());
         let projectile_config = projectile_lib
             .query(&projectile_file)
             .expect("projectile file should present");
+
+        if matches!(projectile_config.projectile_type, ProjectileType::MaterialParticle) {
+            log::info!(
+                "Projectile {} has `MATERIAL_PARTICLE` type and does no damage.",
+                projectile_name
+            );
+            return NominalDamage { damage_by_types: DamageByTypes::new(), explosion: None };
+        }
 
         let mut nominal_damage = NominalDamage {
             damage_by_types: projectile_config.damage_by_types.clone(),
