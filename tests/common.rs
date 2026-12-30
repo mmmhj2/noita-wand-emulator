@@ -1,4 +1,6 @@
-use noita_rust_intepreter::{driver::{Driver, Spell}, lua_vm::LuaVM, utils::call_graph::stack_frames::ActionStackFrame};
+use std::path::PathBuf;
+
+use noita_rust_intepreter::{driver::{Driver, Spell}, lua_vm::LuaVM, solver::projectile_lib::ProjectileLibrary, utils::call_graph::stack_frames::ActionStackFrame};
 
 const EVAL_SCRIPT : &str = r#"_start_shot(99999)
 _draw_actions_for_shot(true)
@@ -6,7 +8,19 @@ _draw_actions_for_shot(true)
 
 pub fn print_action_call_tree(vm: &LuaVM) {
     vm.get_tracker().get_action_stack_tracker().get_call_tree().depth_first_traversal(
-        |item: &ActionStackFrame, depth: usize| {
+        |item , depth: usize| {
+            println!(
+                "{}{:?}",
+                "\t".repeat(depth),
+                item
+            )
+        }
+    );
+}
+
+pub fn print_projectile_call_tree(vm: &LuaVM) {
+    vm.get_tracker().get_projectile_stack_tracker().get_call_tree().depth_first_traversal(
+        |item , depth: usize| {
             println!(
                 "{}{:?}",
                 "\t".repeat(depth),
@@ -29,4 +43,9 @@ pub fn execute_spells(spells: &[&'static str], vm: &LuaVM) -> mlua::Result<()> {
     lua.load(EVAL_SCRIPT).exec()?;
 
     Ok(())
+}
+
+pub fn load_projectile_library() -> ProjectileLibrary {
+    let path = PathBuf::from("./resources/");
+    ProjectileLibrary::parse(&path).unwrap()
 }
