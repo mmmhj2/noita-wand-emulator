@@ -68,6 +68,34 @@ _clear_deck(false)
     }
 
     pub fn build_chunk<'a>(self, lua: &'a Lua) -> mlua::chunk::Chunk<'a> {
+        #[cfg(debug_assertions)]
+        {
+            // Check for spell names
+            use mlua::Table;
+            let actions = lua.globals()
+                .get::<Table>("actions")
+                .expect("`action` table should be created by Lua script");
+
+            for spell in &self.spells {
+                let spell_name = &spell.action_id;
+                let mut found = false;
+                for action in actions.pairs::<mlua::Value, Table>() {
+                    let action_table = action.expect("action table should exist").1;
+                    let action_id = action_table
+                        .get::<String>("id")
+                        .expect("`action.id` should present");
+                    if action_id.as_str() == spell_name.as_ref() {
+                        found = true;
+                    }
+                }
+                
+                if !found {
+                    log::error!("Spell {} not found.", spell_name);
+                }
+            }
+            
+        }
+
         let script = self.build_lua_script();
         lua.load(script)
     }
