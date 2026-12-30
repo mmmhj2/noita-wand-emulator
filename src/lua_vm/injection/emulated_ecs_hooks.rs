@@ -66,12 +66,6 @@ impl WalletComponent {
     }
 }
 
-impl Default for WalletComponent {
-    fn default() -> Self {
-        Self { money: 1e9, money_spent: 0.0 }
-    }
-}
-
 #[derive(Debug)]
 struct DamageModelComponent {
     pub hp: f64
@@ -99,21 +93,30 @@ impl DamageModelComponent {
     }
 }
 
-impl Default for DamageModelComponent {
+#[derive(Debug)]
+pub struct EcsEmulationConfig {
+    pub initial_hp: f64,
+    pub initial_money: f64
+}
+
+impl Default for EcsEmulationConfig {
     fn default() -> Self {
-        Self { hp: 1e9 }
+        Self { initial_hp: 1e9, initial_money: 1e9 }
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct EmulatedEcsInner {
     pub wallet_component: WalletComponent,
     pub damage_model_component: DamageModelComponent
 }
 
 impl EmulatedEcsInner {
-    pub fn new() -> Self {
-        Self { wallet_component: Default::default(), damage_model_component: Default::default() }
+    pub fn new(config: &EcsEmulationConfig) -> Self {
+        Self {
+            wallet_component: WalletComponent { money: config.initial_money, money_spent: 0.0 },
+            damage_model_component: DamageModelComponent { hp: config.initial_hp }
+        }
     }
 
     fn entity_get_first_component(
@@ -189,8 +192,8 @@ pub struct EmulatedEcsHooks {
 }
 
 impl EmulatedEcsHooks {
-    pub fn try_new(lua: &Lua) -> Result<Self, anyhow::Error> {
-        let inner: Arc<EmulatedEcsInner> = EmulatedEcsInner::new().into();
+    pub fn try_new(lua: &Lua, config: &EcsEmulationConfig) -> Result<Self, anyhow::Error> {
+        let inner: Arc<EmulatedEcsInner> = EmulatedEcsInner::new(config).into();
 
         let inner_moved = inner.clone();
         let component_get_value_2 =  

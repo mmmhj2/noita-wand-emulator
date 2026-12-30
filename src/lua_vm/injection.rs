@@ -12,6 +12,13 @@ mod deck_action_trampoline;
 mod recursion_check_trampoline;
 mod engine_function_trampoline;
 
+pub use emulated_ecs_hooks::EcsEmulationConfig;
+
+#[derive(Debug, Default)]
+pub struct PatcherConfig {
+    pub ecs: EcsEmulationConfig
+}
+
 pub trait PreloadPatcher {
     /// Apply patch to the Lua intepreter by mutating the global variable table.
     fn patch(&self, ctx: &Table) -> Result<(), anyhow::Error>;
@@ -21,20 +28,20 @@ pub trait PostloadPatcher {
     fn patch(&self, lua: &Lua) -> Result<(), anyhow::Error>;
 }
 
-pub fn apply_patches_preload(lua: &Lua, tracker: &Tracker) -> Result<(), anyhow::Error> {
+pub fn apply_patches_preload(lua: &Lua, tracker: &Tracker, config: &PatcherConfig) -> Result<(), anyhow::Error> {
     let dofile_patcher = dofile::DofilePatcher::try_new(lua)?;
     dofile_patcher.patch(&lua.globals())?;
 
     let emulated_hooks_patcher = emulated_hooks::EmulatedCallbackHooks::try_new(lua, tracker)?;
     emulated_hooks_patcher.patch(&lua.globals())?;
 
-    let emulated_ecs_hooks_patcher = emulated_ecs_hooks::EmulatedEcsHooks::try_new(lua)?;
+    let emulated_ecs_hooks_patcher = emulated_ecs_hooks::EmulatedEcsHooks::try_new(lua, &config.ecs)?;
     emulated_ecs_hooks_patcher.patch(&lua.globals())?;
 
     Ok(())
 }
 
-pub fn apply_patches_postload(lua: &Lua, tracker: &Tracker) -> Result<(), anyhow::Error> {
+pub fn apply_patches_postload(lua: &Lua, tracker: &Tracker, _config: &PatcherConfig) -> Result<(), anyhow::Error> {
     let deck_action_trampoline_patcher = deck_action_trampoline::DeckActionTrampoline::new(tracker);
     deck_action_trampoline_patcher.patch(lua)?;
 
