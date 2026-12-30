@@ -2,9 +2,6 @@
 
 use std::collections::HashMap;
 
-use crate::solver::projectile_definition::{ExplosionConfig};
-
-
 /// Damage types dealt by a projectile.
 /// 
 /// Defined by `ConfigDamagesByType` in `ProjectileComponent`
@@ -62,24 +59,68 @@ pub enum DamageTypes {
 }
 
 impl DamageTypes {
+    pub const COUNT: usize = Self::ALL.len();
+
+    pub const ALL: [Self; 15] = [
+        Self::Melee,
+        Self::Projectile,
+        Self::Explosion,
+        Self::Electricity,
+        Self::Fire,
+        Self::Drill,
+        Self::Slice,
+        Self::Ice,
+        Self::Healing,
+        Self::PhysicsHit,
+        Self::Radioactive,
+        Self::Poison,
+        Self::Overeating,
+        Self::Curse,
+        Self::Holy,
+    ];
+
     pub fn iter() -> impl Iterator<Item = DamageTypes> {
-        [
-            Self::Melee,
-            Self::Projectile,
-            Self::Explosion,
-            Self::Electricity,
-            Self::Fire,
-            Self::Drill,
-            Self::Slice,
-            Self::Ice,
-            Self::Healing,
-            Self::PhysicsHit,
-            Self::Radioactive,
-            Self::Poison,
-            Self::Overeating,
-            Self::Curse,
-            Self::Holy
-        ].iter().copied()
+        Self::ALL.into_iter()
+    }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Melee => "melee",
+            Self::Projectile => "projectile",
+            Self::Explosion => "explosion",
+            Self::Electricity => "electricity",
+            Self::Fire => "fire",
+            Self::Drill => "drill",
+            Self::Slice => "slice",
+            Self::Ice => "ice",
+            Self::Healing => "healing",
+            Self::PhysicsHit => "physics_hit",
+            Self::Radioactive => "radioactive",
+            Self::Poison => "poison",
+            Self::Overeating => "overeating",
+            Self::Curse => "curse",
+            Self::Holy => "holy",
+        }
+    }
+
+    pub const fn index(self) -> usize {
+        match self {
+            Self::Melee => 0,
+            Self::Projectile => 1,
+            Self::Explosion => 2,
+            Self::Electricity => 3,
+            Self::Fire => 4,
+            Self::Drill => 5,
+            Self::Slice => 6,
+            Self::Ice => 7,
+            Self::Healing => 8,
+            Self::PhysicsHit => 9,
+            Self::Radioactive => 10,
+            Self::Poison => 11,
+            Self::Overeating => 12,
+            Self::Curse => 13,
+            Self::Holy => 14,
+        }
     }
 }
 
@@ -120,4 +161,3 @@ pub trait HasDamageByTypes {
         self.set_damage(dtype, d + delta);
     }
 }
-
