@@ -1,4 +1,5 @@
 This directory contains a copy of necessary lua scripts extracted from Noita.
+In general you should pass this directory to the CLI's `--resources` option.
 
 Contents of this directory are not re-distributed due to copyright concerns. To
 recreate it, copy lua scripts (`.../Nolla_Games_Noita/data/...`) here
