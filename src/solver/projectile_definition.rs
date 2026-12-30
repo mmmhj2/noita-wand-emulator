@@ -76,7 +76,14 @@ pub struct ProjectileComponentDefinition {
 
 impl HasDamageByTypes for ProjectileComponentDefinition {
     fn get_damage(&self, dtype: DamageTypes) -> f64 {
-        self.damage_by_types.get(&dtype).cloned().unwrap_or(0.0)
+        if matches!(dtype, DamageTypes::Explosion) {
+            self.explosion
+                .as_ref()
+                .map(|e| e.damage)
+                .unwrap_or(0.0)
+        } else {
+            self.damage_by_types.get(&dtype).cloned().unwrap_or(0.0)
+        }
     }
 
     /// This should not be called for `ProjectileComponentDefinition`

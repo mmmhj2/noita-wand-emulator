@@ -19,12 +19,18 @@ pub struct NominalDamage {
 impl HasDamageByTypes for NominalDamage {
     fn get_damage(&self, dtype: DamageTypes) -> f64 {
         // Explosion type damages are handled by `ExplosionConfig`
-        assert_ne!(dtype, DamageTypes::Explosion);
-        self.damage_by_types.get(&dtype).cloned().unwrap_or(0.0)
+        if matches!(dtype, DamageTypes::Explosion) {
+            self.explosion
+                .as_ref()
+                .map(|e| e.damage)
+                .unwrap_or(0.0)
+        } else {
+            self.damage_by_types.get(&dtype).cloned().unwrap_or(0.0)
+        }
     }
 
     fn set_damage(&mut self, dtype: DamageTypes, value: f64) {
-        assert_ne!(dtype, DamageTypes::Explosion);
+        assert_ne!(dtype, DamageTypes::Explosion, "set Self::explosion for explosion damage");
         self.damage_by_types.insert(dtype, value);
     }
 }

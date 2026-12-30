@@ -2,7 +2,7 @@
 
 use std::{cell::OnceCell, collections::HashMap, path::PathBuf};
 
-use crate::{solver::{damages::DamageTypes, projectile_lib::ProjectileLibrary}, utils::{call_graph::{call_tree::{CallTree, NodeId}, stack_frames::ProjectileStackFrame}, table::shot_state::ShotState}};
+use crate::{solver::{damages::DamageTypes, projectile_definition::ProjectileComponentDefinition, projectile_lib::ProjectileLibrary}, utils::{call_graph::{call_tree::{CallTree, NodeId}, stack_frames::ProjectileStackFrame}, table::shot_state::ShotState}};
 
 /// Whether the entity hit is assume to be stained by a certain material or not.
 /// 
@@ -85,5 +85,13 @@ impl Solver {
 
     pub fn get_projectile_lib(&self) -> &ProjectileLibrary { &self.projectile_lib }
     pub fn get_shot_state(&self) -> &ShotState { &self.shot_state }
+
+
+    /// Get the definition of a projectile.
+    /// 
+    /// Shorthand for `self.get_projectile_lib().query(name)`.
+    pub fn get_projectile(&self, name: &str) -> Option<&ProjectileComponentDefinition> {
+        self.projectile_lib.query(&PathBuf::from(name))
+    }
 }
 

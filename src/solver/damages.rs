@@ -11,6 +11,8 @@ use crate::solver::projectile_definition::{ExplosionConfig};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DamageTypes {
     Melee,
+    /// Projectile-typed damage.
+    /// 
     /// Note that projectile damage and Projectile-typed damage are different.
     /// For example, Holy Lance (`lance_holy.xml`) projectiles have only Holy-
     /// typed damages.
@@ -30,6 +32,20 @@ pub enum DamageTypes {
     /// It is unclear what happens if `ConfigDamagesByType/@projectile`
     /// overwrites `ProjectileComponent/@damage`. We should panic in such cases.
     Projectile,
+    /// Explosion-typed damage.
+    /// 
+    /// Similar to Projectile-typed damage, Explosion-typed damage is also
+    /// a very special case. Projectile with Explosion-typed damage can be set
+    /// by:
+    ///  - `explosion` field via `ConfigDamageByType`, which indicates an
+    ///    Explosion-typed damage on impact and not an actual explosion;
+    ///  - `damage` field via `ConfigExplosion`, which indicates an actual
+    ///    explosion.
+    /// 
+    /// Note that by my experiment the explosion created by the second path can
+    /// still be affected by critical damage modifiers.
+    /// 
+    /// As of now, I cannot find any instances that uses `explosion` field.
     Explosion,
     Electricity,
     Fire,
@@ -43,6 +59,28 @@ pub enum DamageTypes {
     Overeating,
     Curse,
     Holy
+}
+
+impl DamageTypes {
+    pub fn iter() -> impl Iterator<Item = DamageTypes> {
+        [
+            Self::Melee,
+            Self::Projectile,
+            Self::Explosion,
+            Self::Electricity,
+            Self::Fire,
+            Self::Drill,
+            Self::Slice,
+            Self::Ice,
+            Self::Healing,
+            Self::PhysicsHit,
+            Self::Radioactive,
+            Self::Poison,
+            Self::Overeating,
+            Self::Curse,
+            Self::Holy
+        ].iter().copied()
+    }
 }
 
 impl TryFrom<&str> for DamageTypes {
@@ -81,36 +119,6 @@ pub trait HasDamageByTypes {
         let d = self.get_damage(dtype);
         self.set_damage(dtype, d + delta);
     }
-}
-
-#[derive(Debug, Clone)]
-pub enum ResolvedCriticalDamageEnum {
-    /// Critical hit is guaranteed if its chance exceeds 100%.
-    /// 
-    /// This variant contains guaranteed critical damage.
-    Guaranteed(HashMap<DamageTypes, f64>),
-    /// Critical hit is possible if its chance is between 0% and 100%.
-    /// 
-    /// This variant contains critical damage and critical chance.
-    /// 
-    /// Vanllia Noita has a minimal critical chance of 1%.
-    Possible((HashMap<DamageTypes, f64>, f64)),
-}
-
-/// Critical damage counting in the critical chance and modifier.
-/// 
-/// Special critical modifier such as *Critical On Bloody Enemies* are
-/// calculated as follows:
-///  1. Examine the `extra_entities` of the shot state to determine the
-///    number of modifiers;
-///  2. Check the `material_trail` prop of shot state;
-///  3. Check projectiles in the same group for material projectiles;
-///  4. If any of the above checks find corresponding material, +100% critical
-///     chance to the projectile.
-///
-#[derive(Debug, Clone)]
-pub struct ResolvedCriticalDamage {
-    pub critical_damage: ResolvedCriticalDamageEnum,
 }
 
 /// this struct is for projectiles that has velocity dependent damages.
