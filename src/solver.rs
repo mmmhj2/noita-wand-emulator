@@ -12,3 +12,4 @@ pub mod projectile_lib;
 
 pub mod nominal_damage;
 pub mod critical_damage;
+pub mod velocity_dependent_damage;

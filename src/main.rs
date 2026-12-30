@@ -29,7 +29,7 @@ const SPELLS: [&'static str; 9] = [
 ];
 
 fn main() {
-    simple_logger::SimpleLogger::new().init().unwrap();
+    simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Info).init().unwrap();
 
     let path: PathBuf = [r".", "resources"].iter().collect();
     let vm = lua_vm::LuaVM::try_new(path).unwrap();

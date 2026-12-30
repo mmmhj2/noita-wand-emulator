@@ -121,28 +121,3 @@ pub trait HasDamageByTypes {
     }
 }
 
-/// this struct is for projectiles that has velocity dependent damages.
-/// 
-/// This special damage mechanism only works for Projectile damage type. For
-/// certain projectiles like arrow to exploit this mechanism, additional
-/// projectile damages must be added via the shot state. See
-/// https://noita.wiki.gg/wiki/Spells_With_Damage_Scaled_By_Speed
-/// for more details.
-/// 
-/// Since we don't have velocity emulation, it is simply calculated by:
-///  1. Calculate the minimal and maximal initial speed by multiplying
-///     `speed_min` and `speed_max` of the projectile and `speed_multiplier` of
-///     the shot state.
-///  2. Clamp the result by `die_on_low_velocity_limit`, and halt if maximal
-///     inital speed is still smaller than the limit.
-///  3. Clamp the minimal result by `damage_scale_max_speed`.
-///  4. Determine the maximal possible speed (terminal velocity) of the
-///     projectile.
-///  5. Calculate the multiplier with minimal initial speed and terminal
-///     velocity.
-/// 
-/// It could be significantly larger than the actual in-game damage.
-#[derive(Debug, Clone)]
-pub struct MaximalSpeedDamage {
-    pub projectile: f64
-}
