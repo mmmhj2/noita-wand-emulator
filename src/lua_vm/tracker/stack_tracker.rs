@@ -19,10 +19,7 @@ impl <T> StackTracker<T> {
     /// 
     /// Returns a RAII guard that pops the stack when dropped.
     #[must_use]
-    pub fn push(
-        &'_ self,
-        frame: T
-    ) -> StackTrackerGuard<'_, T> {
+    pub fn push(&'_ self, frame: T) -> StackTrackerGuard<'_, T> {
         self.current_state.borrow_mut().push(frame);
         StackTrackerGuard::new(self)
     }
@@ -52,6 +49,13 @@ impl <T> StackTracker<T> {
 
     pub fn get_call_tree(&self) -> Ref<'_, CallTree<T>> {
         self.current_state.borrow()
+    }
+
+    /// Discard all recorded calls and unfinished frames.
+    /// 
+    /// TODO: safeguard against orphan stack tracker guard.
+    pub fn reset(&self) {
+        *self.current_state.borrow_mut() = CallTree::new();
     }
 }
 

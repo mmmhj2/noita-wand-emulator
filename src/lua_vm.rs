@@ -4,18 +4,19 @@ use mlua::Lua;
 use std::path::PathBuf;
 
 use crate::lua_vm::{
-    injection::{apply_patches_postload, apply_patches_preload},
+    injection::{DofileOnceState, apply_patches_postload, apply_patches_preload},
     tracker::Tracker,
 };
 
 mod injection;
 pub mod tracker;
 
-pub use injection::{PatcherConfig, EcsEmulationConfig};
+pub use injection::{EcsEmulationConfig, PatcherConfig};
 
 pub struct LuaVM {
     vm: Lua,
     tracker: Tracker,
+    dofile_once: DofileOnceState
 }
 
 /// Extracted from `gun.lua`
@@ -78,7 +79,7 @@ impl LuaVM {
         let lua = Lua::new();
         let tracker = Tracker::new();
 
-        apply_patches_preload(&lua, &tracker, &config)?;
+        let preloaded = apply_patches_preload(&lua, &tracker, &config)?;
 
         path.push(PathBuf::from("data/scripts/gun/gun.lua"));
         let chunk = lua.load(path);
@@ -86,18 +87,39 @@ impl LuaVM {
 
         apply_patches_postload(&lua, &tracker, &config)?;
 
-        Ok(Self { vm: lua, tracker })
+        let dofile_once = preloaded.dofile_once;
+        dofile_once.baseline_snapshot();
+
+        Ok(Self {
+            vm: lua,
+            tracker,
+            dofile_once
+        })
     }
 
     /// Reset all non-constant global states in the Lua virtual machine.
     /// 
     /// Does not touch any Rust side states such as ECS emulators or trackers.
     /// Keeps the action table and global functions unchanged.
-    pub fn reset_lua_global_states(&self) {
+    fn reset_lua_global_states(&self) -> anyhow::Result<()> {
         self.get_vm()
             .load(FULL_RESET_SCRIPT)
             .exec()
-            .expect("full global reset should not fail");
+            .map_err(|error| anyhow::anyhow!("failed to reset Lua globals: {error}"))
+    }
+
+    /// Restore all mutable state for a new wand or shot.
+    ///
+    /// Call only after values extracted from the previous shot no longer
+    /// borrow the trackers. 
+    /// 
+    /// Note: The current ECS emulation exposes no state mutators, so its
+    /// configured component values need no reset.
+    pub fn reset_for_next_shot(&self) -> anyhow::Result<()> {
+        self.reset_lua_global_states()?;
+        self.tracker.reset();
+        self.dofile_once.restore();
+        Ok(())
     }
 
     pub fn get_vm(&self) -> &Lua { &self.vm }

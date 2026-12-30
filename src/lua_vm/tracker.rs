@@ -34,4 +34,10 @@ impl Tracker {
     pub fn get_projectile_stack_tracker(&self) -> &ProjectileStackTracker {
         &self.inner.projectile_stack
     }
+
+    /// Discard all calls recorded by previous shots.
+    pub fn reset(&self) {
+        self.inner.action_stack.reset();
+        self.inner.projectile_stack.reset();
+    }
 }

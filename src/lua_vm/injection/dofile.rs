@@ -1,9 +1,9 @@
 //! Patches global `dofile` and `dofile_once` calls
 
-use std::{cell::{OnceCell, RefCell}, collections::HashSet, marker::PhantomPinned, path::PathBuf, pin::{Pin, pin}, rc::Rc, sync::Arc};
-use anyhow::anyhow;
-use mlua::{Function, Lua, chunk::Chunk};
+use std::{cell::{OnceCell, RefCell}, collections::HashSet, path::PathBuf, rc::Rc};
+
 use crate::lua_vm::injection::PreloadPatcher;
+use mlua::{Function, Lua};
 
 fn exec(ctx: &Lua, path: &str) -> mlua::Result<()> {
     // TODO: maybe add more guards
@@ -20,11 +20,15 @@ fn dofile_impl(ctx: &Lua, path: &str) -> mlua::Result<()> {
     Ok(())
 }
 
-fn dofile_once_impl(ctx: &Lua, path: &str, visited: &mut HashSet<String>) -> mlua::Result<()> {
+fn dofile_once_impl(
+    ctx: &Lua,
+    path: &str,
+    visited: &Rc<RefCell<HashSet<String>>>,
+) -> mlua::Result<()> {
     log::trace!("Trying to load {} with dofile_once", path);
-    if !visited.contains(path) {
+    if !visited.borrow().contains(path) {
         exec(ctx, path)?;
-        visited.insert(path.into());
+        visited.borrow_mut().insert(path.into());
     } else {
         log::trace!("Skipped loading {} due to repetition", path);
     }
@@ -32,25 +36,57 @@ fn dofile_once_impl(ctx: &Lua, path: &str, visited: &mut HashSet<String>) -> mlu
     Ok(())
 }
 
+/// Shared state of the `dofile_once` emulation.
+///
+/// A fresh VM starts with an empty set, which is populated while `gun.lua` is
+/// loaded. Reusing a VM must restore that post-initialization set, rather than
+/// merely emptying it.
+#[derive(Clone)]
+pub struct DofileOnceState {
+    visited: Rc<RefCell<HashSet<String>>>,
+    baseline: OnceCell<HashSet<String>>
+}
+
+impl DofileOnceState {
+    pub fn baseline_snapshot(&self) {
+        self.baseline
+            .set(self.visited.borrow().clone())
+            .expect("baseline snapshot should only be saved once per state")
+    }
+
+    pub fn restore(&self) {
+        *self.visited.borrow_mut() = self.baseline
+            .get()
+            .expect("baseline snapshot should be saved before restoring")
+            .clone();
+    }
+}
+
 pub struct DofilePatcher {
     dofile_func: Function,
     dofile_once_func: Function,
+    state: DofileOnceState,
 }
 
 impl DofilePatcher {
     pub fn try_new(context: &Lua) -> Result<Self, anyhow::Error> {
+        let dofile_func =
+            context.create_function(|ctx: &Lua, path: String| dofile_impl(ctx, &path))?;
+        let visited = Rc::new(RefCell::new(HashSet::new()));
+        let visited_for_func = visited.clone();
+        let dofile_once_func = context.create_function(move |ctx: &Lua, path: String| {
+            dofile_once_impl(ctx, &path, &visited_for_func)
+        })?;
 
-        let dofile_func = context.create_function(
-            |ctx: &Lua, path: String| dofile_impl(ctx, &path)
-        )?;
-        let mut visited: HashSet<String> = HashSet::new();
-        let dofile_once_func = context.create_function_mut(
-            move |ctx: &Lua, path: String| {
-                dofile_once_impl(ctx, &path, &mut visited)
-            }
-        )?;
+        Ok(Self {
+            dofile_func,
+            dofile_once_func,
+            state: DofileOnceState { visited, baseline: OnceCell::new() },
+        })
+    }
 
-        Ok(Self { dofile_func, dofile_once_func })
+    pub fn state(&self) -> DofileOnceState {
+        self.state.clone()
     }
 }
 
