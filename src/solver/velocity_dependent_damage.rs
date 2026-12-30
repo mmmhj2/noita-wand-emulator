@@ -36,10 +36,15 @@ impl MaximalVelocityDamage {
         let gravity_y = gravity_y.abs() / 60.0;
         let friction = 1.0 - friction / 60.0;
 
-        (
-            (initial_speed_min - gravity_y) * friction,
-            (initial_speed_max + gravity_y) * friction
-        )
+        let mut v = [
+            initial_speed_max + gravity_y,
+            initial_speed_max - gravity_y,
+            initial_speed_min + gravity_y,
+            initial_speed_min - gravity_y
+        ].map(|f| f.abs());
+        v.sort_by(|a, b| a.partial_cmp(b).expect("NaN should not appear in speeds."));
+
+        (v[0] * friction, v[3] * friction)
     }
 
     /// Solver for velocity dependent damage.

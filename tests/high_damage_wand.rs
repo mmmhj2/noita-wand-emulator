@@ -59,13 +59,11 @@ fn high_damage_wands_crit() {
     }
     total_projectile_damage *= 25.0;
     println!("Total projectile damage: {:e}", total_projectile_damage);
-    assert!(common::relative_error(total_projectile_damage, 4.61e12) <= 0.1)
+    assert!(common::relative_error(total_projectile_damage, 4.61e12) <= 0.01)
 }
 
 #[test]
 fn high_damage_wands_velocity() {
-    simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Info).init().unwrap();
-
     const SPELLS: [&'static str; 23] = [
         "GRAVITY_ANTI",
         "PIERCING_SHOT",
@@ -95,9 +93,6 @@ fn high_damage_wands_velocity() {
     let path: PathBuf = [r".", "resources"].iter().collect();
     let vm = lua_vm::LuaVM::try_new(path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
-
-    common::print_action_call_tree(&vm);
-    common::print_projectile_call_tree(&vm);
 
     let projectiles = vm.get_tracker()
         .get_projectile_stack_tracker();
@@ -132,4 +127,5 @@ fn high_damage_wands_velocity() {
     }
     total_projectile_damage *= 25.0;
     println!("Total projectile damage: {:e}", total_projectile_damage);
+    assert!(common::relative_error(total_projectile_damage, 1.59e15) <= 0.01)
 }
