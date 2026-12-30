@@ -31,9 +31,35 @@ impl TryFrom<&str> for ProjectileType {
 
 /// Configuration for projectiles with velocity dependent damage.
 /// 
+/// See https://noita.wiki.gg/wiki/Documentation:_VelocityComponent
+#[derive(Debug, Clone)]
+pub struct VelocityComponent {
+    pub gravity_x: f64,
+    pub gravity_y: f64,
+    pub friction: f64,
+    /// Seems to be unnecessary...
+    pub mass: f64,
+}
+
+impl Default for VelocityComponent {
+    fn default() -> Self {
+        Self {
+            gravity_x: 0.0,
+            gravity_y: 400.0,
+            friction: 0.55,
+            mass: 0.05
+        }
+    }
+}
+
+/// Configuration for projectiles with velocity dependent damage.
+/// 
 /// See https://noita.wiki.gg/wiki/Spells_With_Damage_Scaled_By_Speed
 #[derive(Debug, Clone)]
 pub struct VelocityDependentDamageConfig {
+    /// Comes from VelocityComponent
+    pub velocity: VelocityComponent,
+
     pub initial_speed_min: f64,
     pub initial_speed_max: f64,
     
@@ -50,6 +76,7 @@ pub struct VelocityDependentDamageConfig {
 impl Default for VelocityDependentDamageConfig {
     fn default() -> Self {
         Self {
+            velocity: Default::default(),
             initial_speed_min: 60.0,
             initial_speed_max: 60.0,
             die_on_low_velocity: false,

@@ -6,7 +6,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 use quick_xml::XmlVersion;
 
-use crate::solver::{damages::DamageTypes, projectile_definition::{ExplosionConfig, ProjectileComponentDefinition, ProjectileType, VelocityDependentDamageConfig}};
+use crate::solver::{damages::DamageTypes, projectile_definition::{ExplosionConfig, ProjectileComponentDefinition, ProjectileType, VelocityComponent, VelocityDependentDamageConfig}};
 
 /// A single XML element with its attributes and children.
 ///
@@ -257,6 +257,22 @@ impl ProjectileLibraryInner {
         Ok(ProjectileComponentDefinition { projectile_type, damage_by_types, explosion, velocity })
     }
 
+    fn parse_velocity_component(node: &XmlNode) -> Result<VelocityComponent, anyhow::Error> {
+        let mut velocity_component: VelocityComponent = Default::default();
+
+        for (name, value) in node.attributes() {
+            match name {
+                "gravity_x" => velocity_component.gravity_x = value.parse::<>()?,
+                "gravity_y" => velocity_component.gravity_y = value.parse::<>()?,
+                "air_friction" => velocity_component.friction = value.parse::<>()?,
+                "mass" => velocity_component.mass = value.parse::<>()?,
+                _ => {}
+            }
+        }
+
+        Ok(velocity_component)
+    }
+
     fn parse_xml_tree(path: &Path) -> Result<ProjectileComponentDefinition, anyhow::Error> {
         let document = XmlDocument::parse(path)?;
 
@@ -270,7 +286,27 @@ impl ProjectileLibraryInner {
             return Err(anyhow::anyhow!("missing ProjectileComponent tag"));
         };
 
-        Self::parse_projectile_component(projectile_component)
+        let mut projectile_component = Self::parse_projectile_component(projectile_component)?;
+
+        // Find the velocity component
+        if let Some(velocity) = &mut projectile_component.velocity {
+            let velocity_component = entity.find_descendant("Base")
+                .expect("`Base` should always exist")
+                .find_descendant("VelocityComponent");
+
+            if let Some(velocity_component) = velocity_component {
+                velocity.velocity = Self::parse_velocity_component(velocity_component)?;
+            } else {
+                log::warn!(
+                    "projectile {} has velocity dependeny damage, \
+                    but does not have `VelocityComponent`. \
+                    VDD estimation may be off.",
+                    path.to_string_lossy()
+                );
+            }
+        }
+
+        Ok(projectile_component)
     }
 
     fn strip_to_data(path: &Path) -> Option<PathBuf> {
