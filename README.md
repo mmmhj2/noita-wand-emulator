@@ -71,30 +71,17 @@ cargo run -- --resources C:\path\to\Noita --log-level off LIGHT_BULLET
 
 ### Resource root
 
-`--resources` points to a root directory that **contains** `data/`; it is not the
-`data/` directory itself. Before execution the CLI checks that the root exists,
-is a directory, and has `data/scripts/gun/gun.lua`. `--damage` also lazily loads
-projectile XML definitions from that root. `--help` and `--version` do not touch
-the filesystem, so they work without resources.
+`--resources` points to a root directory that **contains** `data/`, not the
+`data/` directory itself, mimicking Noita's behavior.
 
-### Output and errors
+Before execution the CLI verifies that the directory is valid. Note that
+damage evaluation requires projectile XML definitions from the data directory,
+and will fail if no XML files can be found.
 
-The default report goes to stdout and contains starting mana, remaining mana,
-mana cost, and the total number of recorded projectile spawns. `--trace-actions`
-and `--trace-projectiles` independently add tab-indented call-tree sections;
-an empty tree is printed as `(empty)`.
+`--help` and `--version` do not touch the filesystem, so they work without resources.
 
-Logs go to stderr and are controlled by `--log-level`. Expected runtime failures
-also go to stderr with contextual errors and exit code `1`; invalid CLI usage
-exits with code `2`. Unknown action IDs are all reported together before any
-deck Lua is generated.
+### Exit codes
+Expected runtime failures emit logs to stderr and exit with code `1`.
 
-### Damage scope
+Invalid CLI usage exits with code `2`.
 
-`--damage` reports `NominalDamage`, `CriticalDamage`, and
-`MaximalVelocityDamage` (or `NotApplicable`) for each **direct projectile spawn
-under the initial shot's root projectile-state group**. It does not aggregate
-across damage types or conditional/stained outcomes, and it does not solve
-projectiles spawned later by trigger groups. Required projectile definitions are
-validated before solving so missing XML definitions produce an error rather
-than a panic.
