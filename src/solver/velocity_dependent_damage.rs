@@ -23,6 +23,16 @@ pub enum MaximalVelocityDamage {
 impl MaximalVelocityDamage {
     const TERMINAL_SPEED: f64 = 1000.0;
 
+    pub fn velocity_contribution(&self) -> f64 {
+        match self {
+            Self::Unconditional(value) | Self::Conditional(value) => {
+                *value
+            }
+            Self::NotApplicable => 0.0,
+        }
+    }
+
+
     /// Do one frame of speed calculation.
     ///
     /// Used to determine whether the projectile can survive the speed cut off
@@ -128,5 +138,26 @@ impl MaximalVelocityDamage {
         let speed_min = speed_min.max(vdd.damage_scale_max_speed);
         let mult = Self::TERMINAL_SPEED / speed_min;
         Unconditional(base_damage * mult)
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn velocity_contribution_includes_conditional_maxima() {
+        assert_eq!(
+            MaximalVelocityDamage::Unconditional(1.5).velocity_contribution(),
+            1.5
+        );
+        assert_eq!(
+            MaximalVelocityDamage::Conditional(2.5).velocity_contribution(),
+            2.5
+        );
+        assert_eq!(
+            MaximalVelocityDamage::NotApplicable.velocity_contribution(),
+            0.0
+        );
     }
 }

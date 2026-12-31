@@ -23,6 +23,15 @@ pub enum CriticalDamage {
     DependentMaximal(DamageByTypes),
 }
 
+impl CriticalDamage {
+    pub fn critical_probability(&self) -> f64 {
+        match self {
+            Self::Independent(_, chance) => (*chance as f64 / 100.0).clamp(0.0, 1.0),
+            Self::DependentMaximal(_) => 1.0,
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 struct SpecialCriticalModifierCount {
     pub water: usize,
@@ -161,7 +170,7 @@ mod test {
         solver::{nominal_damage::NominalDamage, projectile_lib::ProjectileLibrary},
         utils::call_graph::stack_frames::ProjectileStackFrame::ProjectileSpawn,
     };
-    use std::path::PathBuf;
+    use std::{collections::HashMap, path::PathBuf};
 
     const EVAL_SCRIPT: &str = r#"_start_shot(99999)
 _draw_actions_for_shot(true)
@@ -250,5 +259,21 @@ _draw_actions_for_shot(true)
 
         let crit = eval(&SPELLS);
         assert!(matches!(crit, CriticalDamage::DependentMaximal(_)));
+    }
+
+    #[test]
+    fn probability_test() {
+        let independent =
+            |chance| CriticalDamage::Independent(HashMap::new(), chance).critical_probability();
+
+        assert_eq!(independent(0), 0.0);
+        assert_eq!(independent(1), 0.01);
+        assert_eq!(independent(15), 0.15);
+        assert_eq!(independent(100), 1.0);
+        assert_eq!(independent(150), 1.0);
+        assert_eq!(
+            CriticalDamage::DependentMaximal(HashMap::new()).critical_probability(),
+            1.0
+        );
     }
 }
