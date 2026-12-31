@@ -397,7 +397,12 @@ pub struct ProjectileLibrary {
 
 impl ProjectileLibrary {
     pub fn parse(resource_directory: &Path) -> Result<Self, anyhow::Error> {
-        assert!(resource_directory.is_dir());
+        if !resource_directory.is_dir() {
+            anyhow::bail!(
+                "resource root `{}` does not exist or is not a directory",
+                resource_directory.display()
+            );
+        }
 
         Ok(ProjectileLibrary {
             inner: ProjectileLibraryInner::parse(resource_directory)?.into(),

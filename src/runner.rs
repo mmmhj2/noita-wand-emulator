@@ -1,52 +1,40 @@
 //! Binary-private orchestration for running one emulated shot and rendering its report.
 
 use std::borrow::Cow;
-use std::collections::HashSet;
 use std::fmt::Debug;
-use std::path::Path;
 
-use anyhow::{Context, anyhow, bail};
 use noita_rust_intepreter::cli::Cli;
-use noita_rust_intepreter::driver::orchestrator::Orchestrator;
-use noita_rust_intepreter::driver::wand_generator::{WandGenerator, Spell};
-use noita_rust_intepreter::lua_vm::{EcsEmulationConfig, LuaVM, PatcherConfig};
-use noita_rust_intepreter::solver::critical_damage::CriticalDamage;
-use noita_rust_intepreter::solver::environ::Solver;
-use noita_rust_intepreter::solver::nominal_damage::NominalDamage;
-use noita_rust_intepreter::solver::projectile_lib::ProjectileLibrary;
-use noita_rust_intepreter::solver::velocity_dependent_damage::MaximalVelocityDamage;
-use noita_rust_intepreter::utils::call_graph::call_tree::CallTree;
-use noita_rust_intepreter::utils::call_graph::stack_frames::{
-    ProjectileStackFrame, ProjectileGroupType,
+use noita_rust_intepreter::driver::damage_report::{
+    DamageCallTree, DamageReport, DamageReportNode,
 };
+use noita_rust_intepreter::driver::orchestrator::Orchestrator;
+use noita_rust_intepreter::lua_vm::{EcsEmulationConfig, PatcherConfig};
+use noita_rust_intepreter::utils::call_graph::call_tree::CallTree;
 
 /// Run one wand shot and return the complete stdout report.
 pub fn run(cli: &Cli) -> anyhow::Result<String> {
-
     let ecs_config = EcsEmulationConfig {
         initial_hp: cli.initial_hp,
         initial_money: cli.initial_money,
     };
     let patcher_config = PatcherConfig { ecs: ecs_config };
-    let orchestrator = Orchestrator::try_new(&cli.resources, &patcher_config)?;
+    let mut orchestrator = Orchestrator::try_new(&cli.resources, &patcher_config)?;
 
-    let spells = cli
-        .actions
-        .iter()
-        .map(|s| Cow::Owned(s.clone()));
+    let spells = cli.actions.iter().map(|s| Cow::Owned(s.clone()));
     let wand = orchestrator.set_wand(spells)?;
-    let eval  = wand.evaluate(cli.mana as i64)?;
-
-    let mana_cost = cli.mana - eval.get_remaining_mana() as f64;
+    let eval = wand.evaluate(cli.mana)?;
 
     let tracker = eval.get_tracker();
     let action_tree = tracker.get_action_stack_tracker().get_call_tree();
     let projectile_tree = tracker.get_projectile_stack_tracker().get_call_tree();
-    let projectile_spawn_count = count_projectile_spawns(&projectile_tree);
+    let projectile_spawn_count = eval.count_projectile_spawns();
 
     let mut report = String::new();
     report.push_str(&format!("Starting mana: {}\n", format_number(cli.mana)));
-    report.push_str(&format!("Mana cost: {}\n", format_number(mana_cost)));
+    report.push_str(&format!(
+        "Mana cost: {}\n",
+        format_number(eval.get_mana_cost())
+    ));
     report.push_str(&format!("Projectile spawns: {projectile_spawn_count}\n"));
 
     if cli.trace_actions {
@@ -60,21 +48,12 @@ pub fn run(cli: &Cli) -> anyhow::Result<String> {
     }
 
     if cli.damage {
-        report.push_str("\nDamage (direct projectile spawns in initial shot):\n");
-        report.push_str(&render_damage(&cli.resources, &projectile_tree)?);
+        report.push_str("\nDamage (all recorded projectile-state groups):\n");
+        let damage = eval.generate_damage_report()?;
+        report.push_str(&render_damage(&damage));
     }
 
     Ok(report)
-}
-
-fn count_projectile_spawns(tree: &CallTree<ProjectileStackFrame>) -> usize {
-    let mut count = 0;
-    tree.depth_first_traversal_mut(|frame, _| {
-        if matches!(frame, ProjectileStackFrame::ProjectileSpawn(_)) {
-            count += 1;
-        }
-    });
-    count
 }
 
 fn render_tree<T: Debug>(tree: &CallTree<T>) -> String {
@@ -91,82 +70,49 @@ fn render_tree<T: Debug>(tree: &CallTree<T>) -> String {
     rendered
 }
 
-fn find_initial_group(tree: &CallTree<ProjectileStackFrame>) -> Option<usize> {
-    tree.roots().iter().copied().find(|&root| {
-        matches!(
-            tree.data(root),
-            ProjectileStackFrame::ProjectileStateGroup(ProjectileGroupType::Initial)
-        )
-    })
+fn render_damage(report: &DamageReport) -> String {
+    let tree = report.tree();
+    if tree.roots().is_empty() {
+        return "(no projectile groups recorded)\n".to_string();
+    }
+
+    let mut lines = Vec::new();
+    for root in tree.roots() {
+        render_damage_node(tree, *root, 0, &mut lines);
+    }
+    lines.join("\n") + "\n"
 }
 
-fn render_damage(
-    resources: &Path,
-    tree: &CallTree<ProjectileStackFrame>,
-) -> anyhow::Result<String> {
-    let initial_group = find_initial_group(tree)
-        .ok_or_else(|| anyhow!("no initial projectile-state group was recorded for the shot"))?;
-
-    let projectile_names: Vec<String> = tree
-        .callee(initial_group)
-        .iter()
-        .filter_map(|node| match tree.data(*node) {
-            ProjectileStackFrame::ProjectileSpawn(spawn) => Some(spawn.clone()),
-            _ => None,
-        })
-        .collect();
-
-    if projectile_names.is_empty() {
-        return Ok("(no direct projectile spawns)\n".to_string());
+fn render_damage_node(tree: &DamageCallTree, node: usize, depth: usize, lines: &mut Vec<String>) {
+    let tabs = "\t".repeat(depth);
+    match tree.data(node) {
+        DamageReportNode::ProjectileGroup(group) => {
+            lines.push(format!("{tabs}{group:?}"));
+            if tree.callee(node).is_empty() {
+                lines.push(format!("{tabs}\t(no projectile spawns)"));
+            }
+        }
+        DamageReportNode::Damage(damage) => {
+            lines.push(format!("{tabs}{}:", damage.projectile()));
+            let fields = "\t".repeat(depth + 1);
+            lines.push(format!(
+                "{fields}NominalDamage: {:?}",
+                damage.nominal_damage()
+            ));
+            lines.push(format!(
+                "{fields}CriticalDamage: {:?}",
+                damage.critical_damage()
+            ));
+            lines.push(format!(
+                "{fields}MaximalVelocityDamage: {:?}",
+                damage.maximal_velocity_damage()
+            ));
+        }
     }
 
-    let has_shot_state = tree
-        .callee(initial_group)
-        .iter()
-        .any(|node| matches!(tree.data(*node), ProjectileStackFrame::ProjectileState(_)));
-    if !has_shot_state {
-        bail!("cannot solve damage: initial projectile-state group has no shot state");
+    for callee in tree.callee(node) {
+        render_damage_node(tree, *callee, depth + 1, lines);
     }
-
-    let projectile_lib = ProjectileLibrary::parse(resources).with_context(|| {
-        format!(
-            "failed to load projectile definitions from resource root `{}`",
-            resources.display()
-        )
-    })?;
-
-    let mut seen_missing = HashSet::new();
-    let missing: Vec<&str> = projectile_names
-        .iter()
-        .map(String::as_str)
-        .filter(|name| {
-            projectile_lib.query(Path::new(name)).is_none() && seen_missing.insert(*name)
-        })
-        .collect();
-    if !missing.is_empty() {
-        let list = missing
-            .iter()
-            .map(|name| format!("`{name}`"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        bail!(
-            "missing required projectile definition(s) under resource root `{}`: {list}",
-            resources.display()
-        );
-    }
-
-    let solver = Solver::from_call_tree(&projectile_lib, tree, initial_group);
-    let mut report = String::new();
-    for name in &projectile_names {
-        let nominal = NominalDamage::solve(&solver, name);
-        let critical = CriticalDamage::solve(&solver, &nominal);
-        let maximal = MaximalVelocityDamage::solve(&solver, name, &critical);
-        report.push_str(&format!(
-            "  {name}:\n    NominalDamage: {nominal:?}\n    CriticalDamage: {critical:?}\n    MaximalVelocityDamage: {maximal:?}\n"
-        ));
-    }
-
-    Ok(report)
 }
 
 fn format_number(value: f64) -> String {

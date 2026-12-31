@@ -8,8 +8,13 @@ use crate::{
     solver::{
         critical_damage::CriticalDamage, environ::Solver, nominal_damage::NominalDamage,
         projectile_lib::ProjectileLibrary, velocity_dependent_damage::MaximalVelocityDamage,
-    }, utils::call_graph::{
-        call_tree::{CallTree, NodeId}, stack_frames::{ProjectileGroupType, ProjectileStackFrame::{self, ProjectileStateGroup}},
+    },
+    utils::call_graph::{
+        call_tree::{CallTree, NodeId},
+        stack_frames::{
+            ProjectileGroupType,
+            ProjectileStackFrame::{self, ProjectileStateGroup},
+        },
     },
 };
 
@@ -19,6 +24,24 @@ pub struct ProjectileDamage {
     nominal: NominalDamage,
     critical: CriticalDamage,
     maximal_velocity: MaximalVelocityDamage,
+}
+
+impl ProjectileDamage {
+    pub fn projectile(&self) -> &str {
+        &self.projectile
+    }
+
+    pub fn nominal_damage(&self) -> &NominalDamage {
+        &self.nominal
+    }
+
+    pub fn critical_damage(&self) -> &CriticalDamage {
+        &self.critical
+    }
+
+    pub fn maximal_velocity_damage(&self) -> &MaximalVelocityDamage {
+        &self.maximal_velocity
+    }
 }
 
 #[derive(Debug)]
@@ -35,7 +58,6 @@ pub struct DamageReport {
 }
 
 impl DamageReport {
-
     fn find_initial_group(tree: &CallTree<ProjectileStackFrame>) -> Option<NodeId> {
         tree.roots().iter().copied().find(|&root| {
             matches!(
@@ -50,7 +72,7 @@ impl DamageReport {
         seen_missing: &mut HashSet<String>,
         projectile_lib: &ProjectileLibrary,
         projectile_tree: &CallTree<ProjectileStackFrame>,
-        node: NodeId
+        node: NodeId,
     ) -> Result<(), anyhow::Error> {
         if let ProjectileStackFrame::ProjectileStateGroup(group_type) = projectile_tree.data(node) {
             let mut has_spawn = false;
@@ -87,7 +109,7 @@ impl DamageReport {
                 seen_missing,
                 projectile_lib,
                 projectile_tree,
-                *callee
+                *callee,
             )?;
         }
 
@@ -98,14 +120,13 @@ impl DamageReport {
         report_tree: &mut CallTree<DamageReportNode>,
         projectile_lib: &ProjectileLibrary,
         projectile_tree: &CallTree<ProjectileStackFrame>,
-        group_node: NodeId
+        group_node: NodeId,
     ) -> Result<(), anyhow::Error> {
         if let ProjectileStateGroup(group_type) = projectile_tree.data(group_node) {
             report_tree.push(DamageReportNode::ProjectileGroup(group_type.clone()));
         } else {
             bail!("`group_node` does no refer to a projectile group.");
         }
-        
 
         let result = (|| {
             let has_spawn = projectile_tree.callee(group_node).iter().any(|callee| {
@@ -114,8 +135,8 @@ impl DamageReport {
                     ProjectileStackFrame::ProjectileSpawn(_)
                 )
             });
-            let solver =
-                has_spawn.then(|| Solver::from_call_tree(projectile_lib, projectile_tree, group_node));
+            let solver = has_spawn
+                .then(|| Solver::from_call_tree(projectile_lib, projectile_tree, group_node));
 
             for callee in projectile_tree.callee(group_node) {
                 match projectile_tree.data(*callee) {
@@ -165,7 +186,7 @@ impl DamageReport {
         report_tree: &mut CallTree<DamageReportNode>,
         projectile_lib: &ProjectileLibrary,
         projectile_tree: &CallTree<ProjectileStackFrame>,
-        spawn_node: NodeId
+        spawn_node: NodeId,
     ) -> Result<(), anyhow::Error> {
         for callee in projectile_tree.callee(spawn_node) {
             match projectile_tree.data(*callee) {
@@ -173,7 +194,12 @@ impl DamageReport {
                     Self::append_group(report_tree, projectile_lib, projectile_tree, *callee)?;
                 }
                 ProjectileStackFrame::ProjectileState(_) => {
-                    Self::append_spawned_groups(report_tree, projectile_lib, projectile_tree, *callee)?;
+                    Self::append_spawned_groups(
+                        report_tree,
+                        projectile_lib,
+                        projectile_tree,
+                        *callee,
+                    )?;
                 }
                 ProjectileStackFrame::ProjectileSpawn(_) => {
                     bail!(
@@ -203,7 +229,7 @@ impl DamageReport {
             &mut seen_missing,
             projectile_lib,
             projectile_tree,
-            initial_group
+            initial_group,
         )?;
         if !missing_projectiles.is_empty() {
             let list = missing_projectiles
@@ -222,8 +248,12 @@ impl DamageReport {
         Ok(Self { tree })
     }
 
-    pub fn tree(&self) -> &DamageCallTree { &self.tree }
-    pub fn take(self) -> DamageCallTree { self.tree }
+    pub fn tree(&self) -> &DamageCallTree {
+        &self.tree
+    }
+    pub fn take(self) -> DamageCallTree {
+        self.tree
+    }
 }
 
 #[cfg(test)]

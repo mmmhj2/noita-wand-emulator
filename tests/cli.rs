@@ -41,9 +41,7 @@ fn zero_mana_reports_empty_action_tree_and_no_damage_targets() {
     );
     let report = stdout(&output);
     assert!(
-        report.starts_with(
-            "Starting mana: 0\nMana cost: 0\nProjectile spawns: 0\n"
-        ),
+        report.starts_with("Starting mana: 0\nMana cost: 0\nProjectile spawns: 0\n"),
         "{report}"
     );
     assert!(
@@ -57,7 +55,7 @@ fn zero_mana_reports_empty_action_tree_and_no_damage_targets() {
     assert!(!report.contains("ProjectileSpawn("), "{report}");
     assert!(
         report.contains(
-            "\nDamage (direct projectile spawns in initial shot):\n(no direct projectile spawns)\n"
+            "\nDamage (all recorded projectile-state groups):\nInitial\n\t(no projectile spawns)\n"
         ),
         "{report}"
     );
@@ -99,33 +97,72 @@ fn full_report_contains_traces_and_damage() {
     assert!(report.contains("ProjectileStateGroup(Initial)"), "{report}");
     assert!(
         report.contains(
-            "ProjectileSpawn(ProjectileSpawnStackFrame { file: \"data/entities/projectiles/deck/light_bullet.xml\" })"
+            "ProjectileSpawn(\"data/entities/projectiles/deck/light_bullet.xml\")"
         ),
         "projectile trace should include spawned light bullets: {report}"
     );
     assert!(
-        report.contains("\n\nDamage (direct projectile spawns in initial shot):\n"),
+        report.contains("\n\nDamage (all recorded projectile-state groups):\nInitial\n"),
         "{report}"
     );
     assert!(
-        report.contains("\n  data/entities/projectiles/deck/light_bullet.xml:\n"),
+        report.contains("\n\tdata/entities/projectiles/deck/light_bullet.xml:\n"),
         "{report}"
     );
     assert!(
-        report.contains("    NominalDamage: NominalDamage {"),
+        report.contains("\t\tNominalDamage: NominalDamage {"),
         "{report}"
     );
     assert!(
-        report.contains("    CriticalDamage: Independent("),
+        report.contains("\t\tCriticalDamage: Independent("),
         "{report}"
     );
     assert!(
-        report.contains("    MaximalVelocityDamage: NotApplicable"),
+        report.contains("\t\tMaximalVelocityDamage: NotApplicable"),
         "{report}"
     );
     assert!(
-        report.matches("    NominalDamage: NominalDamage {").count() > 1,
-        "damage should be reported for each direct projectile spawn: {report}"
+        report.matches("\t\tNominalDamage: NominalDamage {").count() > 1,
+        "damage should be reported for each recorded projectile spawn: {report}"
+    );
+    assert!(
+        output.stderr.is_empty(),
+        "stderr should be empty: {}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn damage_report_includes_nested_trigger_groups() {
+    let output = run_args(&[
+        "--log-level",
+        "off",
+        "--damage",
+        "LIGHT_BULLET_TRIGGER",
+        "LIGHT_BULLET",
+    ]);
+
+    assert!(
+        output.status.success(),
+        "command should succeed, stderr: {}",
+        stderr(&output)
+    );
+
+    let report = stdout(&output);
+    assert!(
+        report.contains(
+            "\nDamage (all recorded projectile-state groups):\nInitial\n\t\
+             data/entities/projectiles/deck/light_bullet.xml:\n"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "\n\t\tTriggerHitWorld\n\t\t\t\
+             data/entities/projectiles/deck/light_bullet.xml:\n\t\t\t\t\
+             NominalDamage: NominalDamage {"
+        ),
+        "the triggered projectile should be solved in its own group: {report}"
     );
     assert!(
         output.stderr.is_empty(),
