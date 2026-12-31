@@ -31,11 +31,13 @@ CLI
 ---
 ```text
 noita-rust-intepreter [OPTIONS] <ACTION_ID>...
+noita-rust-intepreter [OPTIONS] --batch <WAND_FILE> --output <OUTPUT>
 ```
 
-`ACTION_ID` arguments are required, case-sensitive, and define the deck order.
-The CLI runs exactly one `_start_shot(mana)` and
-`_draw_actions_for_shot(true)` cycle.
+In single-shot mode, `ACTION_ID` arguments are required, case-sensitive, and
+define the deck order. The CLI runs exactly one `_start_shot(mana)` and
+`_draw_actions_for_shot(true)` cycle. Batch mode evaluates one such first shot
+for each wand line instead.
 
 | Option | Meaning | Default |
 | --- | --- | --- |
@@ -47,6 +49,8 @@ The CLI runs exactly one `_start_shot(mana)` and
 | `--trace-projectiles` | Print the full projectile/state call tree | off |
 | `--damage` | Print nominal, critical, and maximum velocity-dependent damage | off |
 | `--log-level <LEVEL>` | `off`, `error`, `warn`, `info`, `debug`, or `trace` | `warn` |
+| `--batch <WAND_FILE>` | Evaluate wands from a text file instead of `ACTION_ID` arguments; requires `--output` | — |
+| `--output <OUTPUT>` | CSV destination in batch mode | — |
 | `-h, --help` / `-V, --version` | Standard `clap` help/version | — |
 
 Mana, HP, and money must be finite, non-negative numbers; zero is accepted.
@@ -81,7 +85,68 @@ and will fail if no XML files can be found.
 `--help` and `--version` do not touch the filesystem, so they work without resources.
 
 ### Exit codes
+
 Expected runtime failures emit logs to stderr and exit with code `1`.
 
 Invalid CLI usage exits with code `2`.
 
+### Batch mode
+
+To evaluate many wands in one process, invoke
+```text
+noita-rust-intepreter --batch <WAND_FILE> --output <OUTPUT>
+```
+
+`--batch` and `--output` are required together, and positional `ACTION_ID`
+arguments are not accepted. `--trace-actions`, `--trace-projectiles`, and
+`--damage` are ignored.
+
+`--resources`, `--mana`, `--initial-hp`, `--initial-money`, and
+`--log-level` still apply to every wand.
+
+Each wand starts with a freshly reset deck and virtual machine, while the
+initialized VM and projectile definitions are reused across the file.
+
+#### Input
+
+`WAND_FILE` must be UTF-8.
+
+Each line contains exactly one wand: one or more case-sensitive `ACTION_ID`
+tokens separated by ASCII whitespace. Leading and trailing whitespace is
+ignored, and a final newline does not create an extra wand. Blank or
+whitespace-only lines are rejected.
+
+#### Output
+
+`OUTPUT` is overwritten with a UTF-8 CSV file. It has a header and 36 columns,
+in this order:
+
+```text
+mana_cost,reload_time,projectiles,projectiles_full,
+nominal_<type> (15 columns),special_critical,expected_<type> (15 columns),
+velocity_projectile
+```
+
+The 15 `<type>` columns use the names, in order:
+`melee`, `projectile`, `explosion`, `electricity`, `fire`, `drill`, `slice`,
+`ice`, `healing`, `physics_hit`, `radioactive`, `poison`, `overeating`, `curse`,
+and `holy`. Every type column is always present, including zero-valued ones.
+
+- `mana_cost` is starting mana minus mana remaining after the first shot.
+- `reload_time` is the signed integer `reload_time` of the root shot state:
+  the first projectile state in the initial group. It is not clamped. If no
+  shot state was recorded, it is `0`.
+- `projectiles` counts spawn events directly in the initial shot group.
+  `projectiles_full` counts all spawn events reached from that group,
+  including those in nested trigger groups. Events, not distinct spell types,
+  are counted.
+- `nominal_<type>` sums nominal damage by type over all counted spawns,
+  including triggered ones.
+- `expected_<type>` sums expected damage by type over the same spawns. 
+- `special_critical` is `1` when any counted group contains a recognized
+  special critical modifier (burning, water, oil, or blood critical effects),
+  whether or not its stain condition is met, and `0` otherwise. A matched
+  modifier is included in the expected damage.
+- `velocity_projectile` sums maximal possible velocity-dependent projectile
+  damage over applicable spawns. Inapplicable spawns contribute zero. This is
+  an all-crits maximum, not an expected value.
