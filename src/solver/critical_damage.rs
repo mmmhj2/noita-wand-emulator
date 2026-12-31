@@ -170,7 +170,7 @@ _draw_actions_for_shot(true)
     /// Evaluate the critical hit property of the first projectile
     fn eval(spells: &[&'static str]) -> CriticalDamage {
         let path: PathBuf = [r".", "resources"].iter().collect();
-        let vm = lua_vm::LuaVM::try_new(path).unwrap();
+        let vm = lua_vm::LuaVM::try_new(&path).unwrap();
 
         let driver = WandGenerator::new();
         let spells: Vec<Spell> = spells

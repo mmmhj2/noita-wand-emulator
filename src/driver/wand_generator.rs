@@ -1,5 +1,6 @@
-use std::{borrow::Cow, cell::OnceCell};
+//! Converter from Spell deck to wands
 
+use std::{borrow::Cow, cell::OnceCell};
 use mlua::Lua;
 
 pub struct Spell {

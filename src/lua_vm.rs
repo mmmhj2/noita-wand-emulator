@@ -1,7 +1,7 @@
 //! Execution virtual machine for Noita Lua scripts.
 
 use mlua::Lua;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::lua_vm::{
     injection::{DofileOnceState, apply_patches_postload, apply_patches_preload},
@@ -62,8 +62,8 @@ impl LuaVM {
     /// Parameters
     /// ---
     /// - `path`: Path to the resource root containing `data/`.
-    pub fn try_new(path: PathBuf) -> Result<Self, anyhow::Error> {
-        Self::try_new_with_ecs_config(path, PatcherConfig::default())
+    pub fn try_new(path: &Path) -> Result<Self, anyhow::Error> {
+        Self::try_new_with_config(path, &PatcherConfig::default())
     }
 
     /// Falliable method to create the VM with an explicit ECS emulation config.
@@ -72,20 +72,21 @@ impl LuaVM {
     /// ---
     /// - `path`: Path to the resource root containing `data/`.
     /// - `ecs_config`: Initial HP and money used by the emulated ECS.
-    pub fn try_new_with_ecs_config(
-        mut path: PathBuf,
-        config: PatcherConfig,
+    pub fn try_new_with_config(
+        path: &Path,
+        config: &PatcherConfig,
     ) -> Result<Self, anyhow::Error> {
         let lua = Lua::new();
         let tracker = Tracker::new();
 
-        let preloaded = apply_patches_preload(&lua, &tracker, &config)?;
+        let preloaded = apply_patches_preload(&lua, &tracker, config)?;
 
+        let mut path = PathBuf::from(path);
         path.push(PathBuf::from("data/scripts/gun/gun.lua"));
         let chunk = lua.load(path);
         chunk.exec()?;
 
-        apply_patches_postload(&lua, &tracker, &config)?;
+        apply_patches_postload(&lua, &tracker, config)?;
 
         let dofile_once = preloaded.dofile_once;
         dofile_once.baseline_snapshot();
@@ -108,14 +109,14 @@ impl LuaVM {
             .map_err(|error| anyhow::anyhow!("failed to reset Lua globals: {error}"))
     }
 
-    /// Restore all mutable state for a new wand or shot.
+    /// Restore all mutable state for a new wand.
     ///
     /// Call only after values extracted from the previous shot no longer
     /// borrow the trackers.
     ///
     /// Note: The current ECS emulation exposes no state mutators, so its
     /// configured component values need no reset.
-    pub fn reset_for_next_shot(&self) -> anyhow::Result<()> {
+    pub fn reset_for_next_wand(&self) -> anyhow::Result<()> {
         self.reset_lua_global_states()?;
         self.tracker.reset();
         self.dofile_once.restore();

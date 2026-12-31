@@ -7,6 +7,7 @@ use std::path::Path;
 
 use anyhow::{Context, anyhow, bail};
 use noita_rust_intepreter::cli::Cli;
+use noita_rust_intepreter::driver::orchestrator::Orchestrator;
 use noita_rust_intepreter::driver::wand_generator::{WandGenerator, Spell};
 use noita_rust_intepreter::lua_vm::{EcsEmulationConfig, LuaVM, PatcherConfig};
 use noita_rust_intepreter::solver::critical_damage::CriticalDamage;
@@ -28,56 +29,24 @@ pub fn run(cli: &Cli) -> anyhow::Result<String> {
         initial_money: cli.initial_money,
     };
     let patcher_config = PatcherConfig { ecs: ecs_config };
-    let vm = LuaVM::try_new_with_ecs_config(cli.resources.clone(), patcher_config).with_context(
-        || {
-            format!(
-                "failed to initialize the Lua VM from resource root `{}`",
-                cli.resources.display()
-            )
-        },
-    )?;
+    let orchestrator = Orchestrator::try_new(&cli.resources, &patcher_config)?;
 
     let spells = cli
         .actions
         .iter()
-        .cloned()
-        .map(|action_id| Spell::new(Cow::Owned(action_id)));
-    let driver = WandGenerator::new().with_spells(spells);
-    driver
-        .validate_actions(vm.get_vm())
-        .context("invalid deck")?;
-    driver
-        .build_chunk(vm.get_vm())
-        .exec()
-        .context("failed to build the deck in Lua")?;
+        .map(|s| Cow::Owned(s.clone()));
+    let wand = orchestrator.set_wand(spells)?;
+    let eval  = wand.evaluate(cli.mana as i64)?;
 
-    let shot_script = format!(
-        "_start_shot({:?})\n_draw_actions_for_shot(true)\n",
-        cli.mana
-    );
-    vm.get_vm()
-        .load(shot_script)
-        .exec()
-        .context("failed to execute the shot")?;
+    let mana_cost = cli.mana - eval.get_remaining_mana() as f64;
 
-    let remaining_mana = vm
-        .get_vm()
-        .globals()
-        .get::<f64>("mana")
-        .context("failed to read `mana` after executing the shot")?;
-    let mana_cost = cli.mana - remaining_mana;
-
-    let tracker = vm.get_tracker();
+    let tracker = eval.get_tracker();
     let action_tree = tracker.get_action_stack_tracker().get_call_tree();
     let projectile_tree = tracker.get_projectile_stack_tracker().get_call_tree();
     let projectile_spawn_count = count_projectile_spawns(&projectile_tree);
 
     let mut report = String::new();
     report.push_str(&format!("Starting mana: {}\n", format_number(cli.mana)));
-    report.push_str(&format!(
-        "Remaining mana: {}\n",
-        format_number(remaining_mana)
-    ));
     report.push_str(&format!("Mana cost: {}\n", format_number(mana_cost)));
     report.push_str(&format!("Projectile spawns: {projectile_spawn_count}\n"));
 
