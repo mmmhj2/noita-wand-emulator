@@ -35,10 +35,15 @@ impl DeckActionTrampoline {
             recursion_level.unwrap_to_string(),
             iteration.unwrap_to_string(),
         );
+
+        let dont_draw_actions = lua.globals()
+            .get::<bool>("dont_draw_actions")?;
+
         let _guard = tracker.get_action_stack_tracker().push(ActionStackFrame {
             id: id.to_string(),
             recursion_level,
             iteration,
+            dont_draw_actions
         });
 
         let result: Option<i64> = old_action.call((recursion_level, iteration))?;

@@ -8,6 +8,7 @@ pub struct ActionStackFrame {
     pub id: String,
     pub recursion_level: Option<i64>,
     pub iteration: Option<i64>,
+    pub dont_draw_actions: bool,
 }
 
 /// Stack frame for triggers
