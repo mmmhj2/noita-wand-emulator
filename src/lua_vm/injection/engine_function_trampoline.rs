@@ -8,7 +8,7 @@ use crate::{
         tracker::Tracker,
     },
     utils::call_graph::stack_frames::{
-        ProjectileStackFrame::ProjectileStateGroup, ProjectileStateGroupStackFrame::Initial,
+        ProjectileStackFrame::ProjectileStateGroup, ProjectileGroupType::Initial,
     },
 };
 

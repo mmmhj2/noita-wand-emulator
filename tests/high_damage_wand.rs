@@ -12,7 +12,7 @@ use noita_rust_intepreter::{
         velocity_dependent_damage::MaximalVelocityDamage::{self, Conditional, Unconditional},
     },
     utils::call_graph::stack_frames::{
-        ProjectileSpawnStackFrame, ProjectileStackFrame::ProjectileSpawn,
+        ProjectileStackFrame::ProjectileSpawn,
     },
 };
 use std::path::PathBuf;
@@ -52,10 +52,10 @@ fn high_damage_wands_crit() {
 
     let mut total_projectile_damage = 0.0;
     for proj_id in projectiles.get_call_tree().callee(0) {
-        if let ProjectileSpawn(stack_frame) = &projectiles.get_call_tree().data(*proj_id) {
-            let nominal = NominalDamage::solve(&solver, &stack_frame.file);
+        if let ProjectileSpawn(name) = &projectiles.get_call_tree().data(*proj_id) {
+            let nominal = NominalDamage::solve(&solver, &name);
             let critical = CriticalDamage::solve(&solver, &nominal);
-            println!("{}: \n\t{:?}\n\t{:?}", &stack_frame.file, nominal, critical);
+            println!("{}: \n\t{:?}\n\t{:?}", &name, nominal, critical);
             total_projectile_damage += critical.get_damage(DamageTypes::Projectile);
         }
     }
@@ -102,14 +102,14 @@ fn high_damage_wands_velocity() {
 
     let mut total_projectile_damage = 0.0;
     for proj_id in projectiles.get_call_tree().callee(0) {
-        if let ProjectileSpawn(stack_frame) = &projectiles.get_call_tree().data(*proj_id) {
-            let nominal = NominalDamage::solve(&solver, &stack_frame.file);
+        if let ProjectileSpawn(name) = &projectiles.get_call_tree().data(*proj_id) {
+            let nominal = NominalDamage::solve(&solver, &name);
             let critical = CriticalDamage::solve(&solver, &nominal);
-            let velocity = MaximalVelocityDamage::solve(&solver, &stack_frame.file, &critical);
+            let velocity = MaximalVelocityDamage::solve(&solver, &name, &critical);
 
             println!(
                 "{}: \n\t{:?}\n\t{:?}\n\t{:?}",
-                &stack_frame.file, nominal, critical, velocity
+                &name, nominal, critical, velocity
             );
             total_projectile_damage += if let Unconditional(mult) = velocity {
                 mult

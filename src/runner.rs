@@ -17,12 +17,11 @@ use noita_rust_intepreter::solver::projectile_lib::ProjectileLibrary;
 use noita_rust_intepreter::solver::velocity_dependent_damage::MaximalVelocityDamage;
 use noita_rust_intepreter::utils::call_graph::call_tree::CallTree;
 use noita_rust_intepreter::utils::call_graph::stack_frames::{
-    ProjectileStackFrame, ProjectileStateGroupStackFrame,
+    ProjectileStackFrame, ProjectileGroupType,
 };
 
 /// Run one wand shot and return the complete stdout report.
 pub fn run(cli: &Cli) -> anyhow::Result<String> {
-    validate_resource_root(&cli.resources)?;
 
     let ecs_config = EcsEmulationConfig {
         initial_hp: cli.initial_hp,
@@ -68,30 +67,6 @@ pub fn run(cli: &Cli) -> anyhow::Result<String> {
     Ok(report)
 }
 
-fn validate_resource_root(resources: &Path) -> anyhow::Result<()> {
-    let gun_script = resources
-        .join("data")
-        .join("scripts")
-        .join("gun")
-        .join("gun.lua");
-
-    if !resources.is_dir() {
-        bail!(
-            "resource root `{}` does not exist or is not a directory. expected a resource root containing `data/`",
-            resources.display()
-        );
-    }
-    if !gun_script.is_file() {
-        bail!(
-            "required gun script `{}` was not found under resource root `{}`. the resource root must contain `data/`",
-            gun_script.display(),
-            resources.display()
-        );
-    }
-
-    Ok(())
-}
-
 fn count_projectile_spawns(tree: &CallTree<ProjectileStackFrame>) -> usize {
     let mut count = 0;
     tree.depth_first_traversal_mut(|frame, _| {
@@ -120,7 +95,7 @@ fn find_initial_group(tree: &CallTree<ProjectileStackFrame>) -> Option<usize> {
     tree.roots().iter().copied().find(|&root| {
         matches!(
             tree.data(root),
-            ProjectileStackFrame::ProjectileStateGroup(ProjectileStateGroupStackFrame::Initial)
+            ProjectileStackFrame::ProjectileStateGroup(ProjectileGroupType::Initial)
         )
     })
 }
@@ -136,7 +111,7 @@ fn render_damage(
         .callee(initial_group)
         .iter()
         .filter_map(|node| match tree.data(*node) {
-            ProjectileStackFrame::ProjectileSpawn(spawn) => Some(spawn.file.clone()),
+            ProjectileStackFrame::ProjectileSpawn(spawn) => Some(spawn.clone()),
             _ => None,
         })
         .collect();

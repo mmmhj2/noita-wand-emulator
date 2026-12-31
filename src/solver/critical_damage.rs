@@ -197,7 +197,7 @@ _draw_actions_for_shot(true)
             .get_call_tree()
             .data(1)
         {
-            let nominal = NominalDamage::solve(&solver, &projectile.file);
+            let nominal = NominalDamage::solve(&solver, &projectile);
             CriticalDamage::solve(&solver, &nominal)
         } else {
             panic!()

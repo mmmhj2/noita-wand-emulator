@@ -10,15 +10,9 @@ pub struct ActionStackFrame {
     pub iteration: Option<i64>,
 }
 
-/// Stack frame for projectiles
-#[derive(Debug)]
-pub struct ProjectileSpawnStackFrame {
-    pub file: String,
-}
-
 /// Stack frame for triggers
-#[derive(Debug)]
-pub enum ProjectileStateGroupStackFrame {
+#[derive(Debug, Clone, Copy)]
+pub enum ProjectileGroupType {
     TriggerTimer(i64),
     TriggerHitWorld,
     TriggerDeath,
@@ -27,13 +21,8 @@ pub enum ProjectileStateGroupStackFrame {
 }
 
 #[derive(Debug)]
-pub struct ProjectileStateStackFrame {
-    pub shot_state: ShotState,
-}
-
-#[derive(Debug)]
 pub enum ProjectileStackFrame {
-    ProjectileSpawn(ProjectileSpawnStackFrame),
-    ProjectileStateGroup(ProjectileStateGroupStackFrame),
-    ProjectileState(ProjectileStateStackFrame),
+    ProjectileSpawn(String),
+    ProjectileStateGroup(ProjectileGroupType),
+    ProjectileState(ShotState),
 }

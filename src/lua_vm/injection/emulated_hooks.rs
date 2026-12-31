@@ -5,8 +5,7 @@ use mlua::{Function, Lua};
 use crate::lua_vm::injection::PreloadPatcher;
 use crate::lua_vm::tracker::Tracker;
 use crate::utils::call_graph::stack_frames::{
-    ProjectileSpawnStackFrame, ProjectileStackFrame, ProjectileStateGroupStackFrame,
-    ProjectileStateStackFrame,
+    ProjectileStackFrame, ProjectileGroupType,
 };
 use crate::utils::table::shot_state::ShotState;
 
@@ -24,11 +23,7 @@ fn register_gun_action_impl(tracker: &Tracker, _: &Lua, gun_action: ShotState) -
 
     let _ = tracker
         .get_projectile_stack_tracker()
-        .push(ProjectileStackFrame::ProjectileState(
-            ProjectileStateStackFrame {
-                shot_state: gun_action,
-            },
-        ));
+        .push(ProjectileStackFrame::ProjectileState(gun_action));
     Ok(())
 }
 
@@ -52,9 +47,7 @@ fn begin_projectile_impl(tracker: &Tracker, _: &Lua, id: String) -> mlua::Result
     unsafe {
         tracker
             .get_projectile_stack_tracker()
-            .push_raw(ProjectileStackFrame::ProjectileSpawn(
-                ProjectileSpawnStackFrame { file: id },
-            ));
+            .push_raw(ProjectileStackFrame::ProjectileSpawn(id));
     }
     Ok(())
 }
@@ -72,7 +65,7 @@ fn begin_trigger_timer_impl(tracker: &Tracker, _: &Lua, frames: i64) -> mlua::Re
     unsafe {
         tracker.get_projectile_stack_tracker().push_raw(
             ProjectileStackFrame::ProjectileStateGroup(
-                ProjectileStateGroupStackFrame::TriggerTimer(frames),
+                ProjectileGroupType::TriggerTimer(frames),
             ),
         );
     }
@@ -84,7 +77,7 @@ fn begin_trigger_hit_world_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Resu
     unsafe {
         tracker.get_projectile_stack_tracker().push_raw(
             ProjectileStackFrame::ProjectileStateGroup(
-                ProjectileStateGroupStackFrame::TriggerHitWorld,
+                ProjectileGroupType::TriggerHitWorld,
             ),
         );
     }
@@ -96,7 +89,7 @@ fn begin_trigger_death_impl(tracker: &Tracker, _: &Lua, _: ()) -> mlua::Result<(
     unsafe {
         tracker.get_projectile_stack_tracker().push_raw(
             ProjectileStackFrame::ProjectileStateGroup(
-                ProjectileStateGroupStackFrame::TriggerDeath,
+                ProjectileGroupType::TriggerDeath,
             ),
         );
     }

@@ -84,13 +84,11 @@ impl Solver {
         for callee in call_tree.callee(group_node) {
             match call_tree.data(*callee) {
                 ProjectileStackFrame::ProjectileSpawn(s) => {
-                    let name = &s.file;
-
-                    if name.ends_with("material_water.xml") {
+                    if s.ends_with("material_water.xml") {
                         material_stain_config.water = true;
-                    } else if name.ends_with("material_blood.xml") {
+                    } else if s.ends_with("material_blood.xml") {
                         material_stain_config.blood = true;
-                    } else if name.ends_with("material_oil.xml") {
+                    } else if s.ends_with("material_oil.xml") {
                         material_stain_config.oil = true;
                     }
                 }
@@ -119,7 +117,7 @@ impl Solver {
         for callee in call_tree.callee(group_node) {
             match call_tree.data(*callee) {
                 ProjectileStackFrame::ProjectileState(projectile_state_stack_frame) => {
-                    let res = shot_state.set(projectile_state_stack_frame.shot_state.clone());
+                    let res = shot_state.set(projectile_state_stack_frame.clone());
                     if res.is_err() {
                         log::warn!(
                             "Multiple shot states found in a single projectile group. Only the first one is used."
