@@ -37,6 +37,7 @@ pub fn run(cli: &Cli) -> anyhow::Result<()> {
 
     let patcher_config = PatcherConfig {
         ecs: EcsEmulationConfig {
+            max_hp: cli.max_hp,
             initial_hp: cli.initial_hp,
             initial_money: cli.initial_money,
         },

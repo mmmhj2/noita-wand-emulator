@@ -41,21 +41,7 @@ struct WalletComponent {
 
 impl WalletComponent {
     pub fn set(&mut self, name: &str, v: f64) {
-        match name {
-            "money" => {
-                log::info!("WalletComponent: money set to {}", v);
-                self.money = v
-            }
-            "money_spent" => {
-                log::info!("WalletComponent: money_spent set to {}", v);
-                self.money_spent = v
-            }
-            _ => log::warn!(
-                "WalletComponent: attempting to set invalid property {} to {}",
-                name,
-                v
-            ),
-        }
+        todo!()
     }
 
     pub fn get(&self, name: &str) -> Option<f64> {
@@ -75,26 +61,19 @@ impl WalletComponent {
 
 #[derive(Debug)]
 struct DamageModelComponent {
+    /// Needed by `IF_HP` action.
+    pub max_hp: f64,
     pub hp: f64,
 }
 
 impl DamageModelComponent {
     pub fn set(&mut self, name: &str, v: f64) {
-        match name {
-            "hp" => {
-                log::info!("DamageModelComponent: hp set to {}", v);
-                self.hp = v
-            }
-            _ => log::warn!(
-                "DamageModelComponent: attempting to set invalid property {} to {}",
-                name,
-                v
-            ),
-        }
+        todo!()
     }
 
     pub fn get(&self, name: &str) -> Option<f64> {
         match name {
+            "max_hp" => Some(self.max_hp),
             "hp" => Some(self.hp),
             _ => {
                 log::warn!(
@@ -109,6 +88,7 @@ impl DamageModelComponent {
 
 #[derive(Debug)]
 pub struct EcsEmulationConfig {
+    pub max_hp: f64,
     pub initial_hp: f64,
     pub initial_money: f64,
 }
@@ -116,6 +96,7 @@ pub struct EcsEmulationConfig {
 impl Default for EcsEmulationConfig {
     fn default() -> Self {
         Self {
+            max_hp: 1e9,
             initial_hp: 1e9,
             initial_money: 1e9,
         }
@@ -136,6 +117,7 @@ impl EmulatedEcsInner {
                 money_spent: 0.0,
             },
             damage_model_component: DamageModelComponent {
+                max_hp: config.max_hp,
                 hp: config.initial_hp,
             },
         }

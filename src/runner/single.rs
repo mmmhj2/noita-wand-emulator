@@ -5,6 +5,7 @@ use noita_rust_intepreter::{cli::Cli, driver::{damage_report::{DamageCallTree, D
 /// Run one wand shot and return the complete stdout report.
 pub fn run_single_shot(cli: &Cli) -> anyhow::Result<String> {
     let ecs_config = EcsEmulationConfig {
+        max_hp: cli.max_hp,
         initial_hp: cli.initial_hp,
         initial_money: cli.initial_money,
     };

@@ -28,6 +28,16 @@ pub struct Cli {
     )]
     pub mana: f64,
 
+    /// Maximum HP (possibly used by requirement spells)
+    #[arg(
+        long,
+        value_name = "NUMBER",
+        default_value = "1000000000",
+        allow_hyphen_values = true,
+        value_parser = parse_non_negative_finite_f64
+    )]
+    pub max_hp: f64,
+
     /// Initial emulated player HP
     #[arg(
         long,
