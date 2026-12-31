@@ -4,7 +4,7 @@ use std::{borrow::Cow, cell::OnceCell, path::{Path, PathBuf}};
 
 use anyhow::Context;
 
-use crate::{driver::wand_generator::{self, Spell, WandGenerator}, lua_vm::{LuaVM, PatcherConfig, tracker::Tracker}, solver::projectile_lib::ProjectileLibrary, utils::call_graph::stack_frames::ProjectileStackFrame};
+use crate::{driver::{damage_report::DamageReport, wand_generator::{self, Spell, WandGenerator}}, lua_vm::{LuaVM, PatcherConfig, tracker::Tracker}, solver::projectile_lib::ProjectileLibrary, utils::call_graph::stack_frames::ProjectileStackFrame};
 
 pub struct Orchestrator {
     resource_root: PathBuf,
@@ -12,10 +12,12 @@ pub struct Orchestrator {
     projectile_lib: OnceCell<ProjectileLibrary>
 }
 
+/// Token indicating that a wand has been created.
 pub struct OrchestratorWandToken<'a> {
     orchestrator: &'a Orchestrator
 }
 
+/// Token indicating that evaluation of a wand has been completed.
 pub struct OrchestratorEvalToken<'a> {
     remaining_mana: i64,
     orchestrator: &'a Orchestrator
@@ -68,9 +70,9 @@ impl Orchestrator {
 
     /// Set the wand to use some spells.
     pub fn set_wand(
-        &self,
+        &'_ self,
         spells: impl Iterator<Item = Cow<'static, str>>
-    ) -> Result<OrchestratorWandToken, anyhow::Error> {
+    ) -> Result<OrchestratorWandToken<'_>, anyhow::Error> {
         self.vm.reset_for_next_wand()?;
 
         let spells = spells.map(|s| Spell::new(s));
@@ -157,4 +159,12 @@ impl<'a> OrchestratorEvalToken<'a> {
         });
         count
     }
+
+    pub fn generate_damage_report(&self) -> Result<DamageReport, anyhow::Error> {
+        DamageReport::try_new(
+            self.orchestrator.get_projectile_lib(),
+            &self.get_tracker().get_projectile_stack_tracker().get_call_tree()
+        )
+    }
 }
+
