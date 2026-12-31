@@ -3,6 +3,12 @@
 use std::{borrow::Cow, cell::OnceCell};
 use mlua::Lua;
 
+const BLACKLISTED_SPELLS: [&'static str; 3] = [
+    "ZETA",
+    "CESSATION",
+    "ALL_SPELLS"
+];
+
 pub struct Spell {
     pub action_id: Cow<'static, str>,
     pub inventoryitem_id: OnceCell<i64>,
@@ -73,7 +79,6 @@ _clear_deck(false)
     /// Validate all deck action IDs against Lua's loaded `actions` table.
     pub fn validate_actions(&self, lua: &Lua) -> anyhow::Result<()> {
         use std::collections::HashSet;
-
         use mlua::Table;
 
         let actions = lua
@@ -93,11 +98,15 @@ _clear_deck(false)
         }
 
         let mut unknown_ids = Vec::new();
+        let mut blacklisted_ids = Vec::new();
         let mut seen_unknown_ids = HashSet::new();
         for spell in &self.spells {
             let action_id = spell.action_id.as_ref();
             if !known_ids.contains(action_id) && seen_unknown_ids.insert(action_id) {
                 unknown_ids.push(action_id);
+            }
+            if BLACKLISTED_SPELLS.contains(&action_id) {
+                blacklisted_ids.push(action_id);
             }
         }
 
@@ -107,9 +116,16 @@ _clear_deck(false)
                 .map(|id| format!("`{id}`"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            anyhow::bail!("unknown action ID(s): {list} (action IDs are case-sensitive)");
+            anyhow::bail!("unknown action ID(s): {list} (action IDs are case-sensitive)")
         }
-
+        if !blacklisted_ids.is_empty() {
+            let list = blacklisted_ids
+                .iter()
+                .map(|id| format!("`{id}`"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            log::warn!("Blacklisted spells found: {list}. Expect crashes or incorrect results.");
+        }
         Ok(())
     }
 
