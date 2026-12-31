@@ -1,6 +1,9 @@
 //! Solver for critical damage
 
-use crate::solver::{damages::{DamageByTypes, DamageTypes, HasDamageByTypes}, environ::{MaterialStainConfig, Solver}};
+use crate::solver::{
+    damages::{DamageByTypes, DamageTypes, HasDamageByTypes},
+    environ::{MaterialStainConfig, Solver},
+};
 
 #[derive(Debug, Clone)]
 pub enum CriticalDamage {
@@ -17,7 +20,7 @@ pub enum CriticalDamage {
     /// one such modifier. In that case a critical hit is guaranteed, and this
     /// variant presents the maximal possible critical damage under the current
     /// configuration.
-    DependentMaximal(DamageByTypes)
+    DependentMaximal(DamageByTypes),
 }
 
 #[derive(Debug, Default)]
@@ -25,7 +28,7 @@ struct SpecialCriticalModifierCount {
     pub water: usize,
     pub blood: usize,
     pub oil: usize,
-    pub fire: usize
+    pub fire: usize,
 }
 
 impl SpecialCriticalModifierCount {
@@ -34,10 +37,10 @@ impl SpecialCriticalModifierCount {
     }
 
     pub fn matches(&self, stain: &MaterialStainConfig) -> bool {
-        (self.water > 0 && stain.water) ||
-        (self.blood > 0 && stain.blood) ||
-        (self.oil   > 0 && stain.oil  ) ||
-        (self.fire  > 0 && stain.fire )
+        (self.water > 0 && stain.water)
+            || (self.blood > 0 && stain.blood)
+            || (self.oil > 0 && stain.oil)
+            || (self.fire > 0 && stain.fire)
     }
 }
 
@@ -58,13 +61,10 @@ impl HasDamageByTypes for CriticalDamage {
 }
 
 impl CriticalDamage {
-
     fn count_modifiers(solver: &Solver) -> SpecialCriticalModifierCount {
         let mut count: SpecialCriticalModifierCount = Default::default();
 
-        let extra_entities = solver
-            .get_shot_state()
-            .extra_entities.split(',');
+        let extra_entities = solver.get_shot_state().extra_entities.split(',');
 
         for entity in extra_entities {
             if entity.ends_with("hitfx_burning_critical_hit.xml") {
@@ -86,10 +86,10 @@ impl CriticalDamage {
     }
 
     /// Solve critical damage of a projectile.
-    /// 
+    ///
     /// Explosion damages, even if exist in `ConfigExplosion`, will be folded
     /// into the unified damage field.
-    /// 
+    ///
     /// TODO: refinement on critical modifier calc.
     /// Special critical modifier such as *Critical On Bloody Enemies* should be
     /// calculated as follows:
@@ -99,10 +99,7 @@ impl CriticalDamage {
     ///  3. Check projectiles in the same group for material;
     ///  4. If any of the above checks find corresponding material, +100%
     ///     critical chance to the projectile for each matching modifier.
-    pub fn solve(
-        solver: &Solver,
-        source: &impl HasDamageByTypes
-    ) -> Self {
+    pub fn solve(solver: &Solver, source: &impl HasDamageByTypes) -> Self {
         let crit_chance = (solver.get_shot_state().damage_critical_chance as f64) / 100.0;
         let crit_mult = Self::get_mult_from_chance(crit_chance);
         let chance = solver.get_shot_state().damage_critical_chance.max(1);
@@ -115,11 +112,27 @@ impl CriticalDamage {
         let special_modifiers = Self::count_modifiers(solver);
         let stain = solver.get_material_stain_config();
         let damage_with_stain = if special_modifiers.matches(stain) {
-            let crit_chance = crit_chance + 
-                if stain.blood { 1.0 * special_modifiers.blood as f64 } else { 0.0 } +
-                if stain.fire  { 1.0 * special_modifiers.fire  as f64 } else { 0.0 } +
-                if stain.oil   { 1.0 * special_modifiers.oil   as f64 } else { 0.0 } +
-                if stain.water { 1.0 * special_modifiers.water as f64 } else { 0.0 };
+            let crit_chance = crit_chance
+                + if stain.blood {
+                    1.0 * special_modifiers.blood as f64
+                } else {
+                    0.0
+                }
+                + if stain.fire {
+                    1.0 * special_modifiers.fire as f64
+                } else {
+                    0.0
+                }
+                + if stain.oil {
+                    1.0 * special_modifiers.oil as f64
+                } else {
+                    0.0
+                }
+                + if stain.water {
+                    1.0 * special_modifiers.water as f64
+                } else {
+                    0.0
+                };
             let crit_mult = Self::get_mult_from_chance(crit_chance);
             let mut damage = DamageByTypes::new();
             for dtype in DamageTypes::iter() {
@@ -141,11 +154,16 @@ impl CriticalDamage {
 #[cfg(test)]
 mod test {
 
-    use std::path::PathBuf;
-    use crate::{driver::{Driver, Spell}, lua_vm, solver::{nominal_damage::NominalDamage, projectile_lib::ProjectileLibrary}, utils::call_graph::stack_frames::ProjectileStackFrame::ProjectileSpawn};
     use super::*;
+    use crate::{
+        driver::{Driver, Spell},
+        lua_vm,
+        solver::{nominal_damage::NominalDamage, projectile_lib::ProjectileLibrary},
+        utils::call_graph::stack_frames::ProjectileStackFrame::ProjectileSpawn,
+    };
+    use std::path::PathBuf;
 
-    const EVAL_SCRIPT : &str = r#"_start_shot(99999)
+    const EVAL_SCRIPT: &str = r#"_start_shot(99999)
 _draw_actions_for_shot(true)
 "#;
 
@@ -155,10 +173,12 @@ _draw_actions_for_shot(true)
         let vm = lua_vm::LuaVM::try_new(path).unwrap();
 
         let driver = Driver::new();
-        let spells: Vec<Spell> = spells.iter()
+        let spells: Vec<Spell> = spells
+            .iter()
             .map(|name| Spell::new(std::borrow::Cow::Borrowed(name)))
             .collect();
-        driver.with_spells(spells.into_iter())
+        driver
+            .with_spells(spells.into_iter())
             .build_chunk(&vm.get_vm())
             .exec()
             .unwrap();
@@ -169,13 +189,14 @@ _draw_actions_for_shot(true)
         let solver = Solver::from_call_tree(
             &projectile_lib,
             &tracker.get_projectile_stack_tracker().get_call_tree(),
-            0
+            0,
         );
 
-        if let ProjectileSpawn(projectile) 
-            = tracker.get_projectile_stack_tracker()
-                .get_call_tree()
-                .data(1) {
+        if let ProjectileSpawn(projectile) = tracker
+            .get_projectile_stack_tracker()
+            .get_call_tree()
+            .data(1)
+        {
             let nominal = NominalDamage::solve(&solver, &projectile.file);
             CriticalDamage::solve(&solver, &nominal)
         } else {
@@ -186,12 +207,11 @@ _draw_actions_for_shot(true)
     #[test]
     fn critical_damage() {
         // We can mock projectile call stacks directly, but it is easier to just emulate it.
-        const SPELLS: [&'static str; 2] = [
-            "CRITICAL_HIT",
-            "SLOW_BULLET"
-        ];
+        const SPELLS: [&'static str; 2] = ["CRITICAL_HIT", "SLOW_BULLET"];
 
-        let _ = simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init();
+        let _ = simple_logger::SimpleLogger::new()
+            .with_level(log::LevelFilter::Warn)
+            .init();
 
         let crit = eval(&SPELLS);
         assert!(matches!(crit, CriticalDamage::Independent(_, 15)));
@@ -204,10 +224,12 @@ _draw_actions_for_shot(true)
             "HITFX_CRITICAL_WATER",
             "HITFX_CRITICAL_OIL",
             "HITFX_CRITICAL_BLOOD",
-            "SLOW_BULLET"
+            "SLOW_BULLET",
         ];
 
-        let _ = simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init();
+        let _ = simple_logger::SimpleLogger::new()
+            .with_level(log::LevelFilter::Warn)
+            .init();
 
         let crit = eval(&SPELLS);
         assert!(matches!(crit, CriticalDamage::Independent(_, 1)));
@@ -219,10 +241,12 @@ _draw_actions_for_shot(true)
             "HITFX_CRITICAL_WATER",
             "BURST_2",
             "SLOW_BULLET",
-            "MATERIAL_WATER"
+            "MATERIAL_WATER",
         ];
 
-        let _ = simple_logger::SimpleLogger::new().with_level(log::LevelFilter::Warn).init();
+        let _ = simple_logger::SimpleLogger::new()
+            .with_level(log::LevelFilter::Warn)
+            .init();
 
         let crit = eval(&SPELLS);
         assert!(matches!(crit, CriticalDamage::DependentMaximal(_)));

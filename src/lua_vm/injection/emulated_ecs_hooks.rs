@@ -1,22 +1,22 @@
 //! Emulate the ECS of the game engine.
 //!
 //! Provides implementation for `GetUpdatedEntityID()` etc.
-//! 
+//!
 //! We only emulates one entity, and that is the entity being currently updated
 //! (i.e. Mina) returned by `GetUpdatedEntityID()`.
-//! 
+//!
 //! For our emulator, we only care for the following components, which are
 //! always enabled:
 //!  - `DamageModelComponent`: for Blood Magic and Blood to Power, contains `hp`;
 //!  - `WalletComponent`: for Gold to Power, contains `money` and `money_spent`.
-//! 
+//!
 //! These components are also used by actions, but are not emulated, and returns
 //! nil:
 //!  - `Inventory2Component` and `ItemActionComponent`: used by Zeta to fire
 //! all projectiles;
 //!  - `AbilityComponent`, `InventoryGuiComponent` and
 //! `PlatformShooterPlayerComponent`: used by Cessation.
-//! 
+//!
 //! TODO: Cessation has `find_the_wand_held` function call, which in turn calls
 //! `EntityGetAllChildren`, do we need to actually implement this?
 
@@ -36,7 +36,7 @@ const DAMAGE_MODEL_COMPONENT_ID: ComponentId = 998244353;
 #[derive(Debug)]
 struct WalletComponent {
     pub money: f64,
-    pub money_spent: f64
+    pub money_spent: f64,
 }
 
 impl WalletComponent {
@@ -45,12 +45,16 @@ impl WalletComponent {
             "money" => {
                 log::info!("WalletComponent: money set to {}", v);
                 self.money = v
-            },
+            }
             "money_spent" => {
                 log::info!("WalletComponent: money_spent set to {}", v);
                 self.money_spent = v
-            },
-            _ => log::warn!("WalletComponent: attempting to set invalid property {} to {}", name, v)
+            }
+            _ => log::warn!(
+                "WalletComponent: attempting to set invalid property {} to {}",
+                name,
+                v
+            ),
         }
     }
 
@@ -59,7 +63,10 @@ impl WalletComponent {
             "money" => Some(self.money),
             "money_spent" => Some(self.money_spent),
             _ => {
-                log::warn!("WalletComponent: attempting to get invalid property {}", name);
+                log::warn!(
+                    "WalletComponent: attempting to get invalid property {}",
+                    name
+                );
                 None
             }
         }
@@ -68,7 +75,7 @@ impl WalletComponent {
 
 #[derive(Debug)]
 struct DamageModelComponent {
-    pub hp: f64
+    pub hp: f64,
 }
 
 impl DamageModelComponent {
@@ -77,8 +84,12 @@ impl DamageModelComponent {
             "hp" => {
                 log::info!("DamageModelComponent: hp set to {}", v);
                 self.hp = v
-            },
-            _ => log::warn!("DamageModelComponent: attempting to set invalid property {} to {}", name, v)
+            }
+            _ => log::warn!(
+                "DamageModelComponent: attempting to set invalid property {} to {}",
+                name,
+                v
+            ),
         }
     }
 
@@ -86,7 +97,10 @@ impl DamageModelComponent {
         match name {
             "hp" => Some(self.hp),
             _ => {
-                log::warn!("DamageModelComponent: attempting to get invalid property {}", name);
+                log::warn!(
+                    "DamageModelComponent: attempting to get invalid property {}",
+                    name
+                );
                 None
             }
         }
@@ -96,35 +110,44 @@ impl DamageModelComponent {
 #[derive(Debug)]
 pub struct EcsEmulationConfig {
     pub initial_hp: f64,
-    pub initial_money: f64
+    pub initial_money: f64,
 }
 
 impl Default for EcsEmulationConfig {
     fn default() -> Self {
-        Self { initial_hp: 1e9, initial_money: 1e9 }
+        Self {
+            initial_hp: 1e9,
+            initial_money: 1e9,
+        }
     }
 }
 
 #[derive(Debug)]
 struct EmulatedEcsInner {
     pub wallet_component: WalletComponent,
-    pub damage_model_component: DamageModelComponent
+    pub damage_model_component: DamageModelComponent,
 }
 
 impl EmulatedEcsInner {
     pub fn new(config: &EcsEmulationConfig) -> Self {
         Self {
-            wallet_component: WalletComponent { money: config.initial_money, money_spent: 0.0 },
-            damage_model_component: DamageModelComponent { hp: config.initial_hp }
+            wallet_component: WalletComponent {
+                money: config.initial_money,
+                money_spent: 0.0,
+            },
+            damage_model_component: DamageModelComponent {
+                hp: config.initial_hp,
+            },
         }
     }
 
     fn entity_get_first_component(
-        _: &Lua, (eid, name): (EntityId, String)
+        _: &Lua,
+        (eid, name): (EntityId, String),
     ) -> mlua::Result<Option<ComponentId>> {
         if eid != UPDATED_ENTITY_ID {
             log::warn!("attempting to query invalid entity {}", eid);
-            return Ok(None)
+            return Ok(None);
         }
 
         match name.as_str() {
@@ -138,16 +161,16 @@ impl EmulatedEcsInner {
     }
 
     fn entity_get_component(
-        lua: &Lua, (eid, name): (EntityId, String)
+        lua: &Lua,
+        (eid, name): (EntityId, String),
     ) -> mlua::Result<Option<Vec<ComponentId>>> {
-        Self::entity_get_first_component(lua, (eid, name))
-            .map(|cid| cid
-                .map(|cid| [cid].into())
-            )
+        Self::entity_get_first_component(lua, (eid, name)).map(|cid| cid.map(|cid| [cid].into()))
     }
 
     fn component_get_value_2(
-        &self, _: &Lua, (cid, name): (ComponentId, String)
+        &self,
+        _: &Lua,
+        (cid, name): (ComponentId, String),
     ) -> mlua::Result<Option<f64>> {
         Ok(match cid {
             WALLET_COMPONENT_ID => self.wallet_component.get(&name),
@@ -160,35 +183,51 @@ impl EmulatedEcsInner {
     }
 
     fn component_get_value_float(
-        &self, lua: &Lua, (cid, name): (ComponentId, String)
+        &self,
+        lua: &Lua,
+        (cid, name): (ComponentId, String),
     ) -> mlua::Result<mlua::Value> {
         self.component_get_value_2(lua, (cid, name))
             .map(|ret| match ret {
                 Some(v) => mlua::Value::Number(v),
-                None => mlua::Value::Nil
+                None => mlua::Value::Nil,
             })
     }
 
     fn component_set_value_2(
-        &self, _: &Lua, (cid, name, v): (ComponentId, String, mlua::MultiValue)
+        &self,
+        _: &Lua,
+        (cid, name, v): (ComponentId, String, mlua::MultiValue),
     ) -> mlua::Result<()> {
         // We don't actually set any value for now. Logging is sufficent.
-        log::info!("attempting to set {} to {:?} for component {}", name, v, cid);
+        log::info!(
+            "attempting to set {} to {:?} for component {}",
+            name,
+            v,
+            cid
+        );
         Ok(())
     }
 
     fn entity_inflict_damage(
-        &self, _: &Lua, (eid, amount, damage_type, _args): (i64, f64, String, MultiValue)
+        &self,
+        _: &Lua,
+        (eid, amount, damage_type, _args): (i64, f64, String, MultiValue),
     ) -> mlua::Result<()> {
         // Again, no actual damage is inflicted
-        log::info!("attempting to inflict {} ({}) damage to {}", amount, damage_type, eid);
+        log::info!(
+            "attempting to inflict {} ({}) damage to {}",
+            amount,
+            damage_type,
+            eid
+        );
         Ok(())
     }
 }
 
 pub struct EmulatedEcsHooks {
     inner: Arc<EmulatedEcsInner>,
-    funcs: Vec<(&'static str, Function)>
+    funcs: Vec<(&'static str, Function)>,
 }
 
 impl EmulatedEcsHooks {
@@ -196,52 +235,51 @@ impl EmulatedEcsHooks {
         let inner: Arc<EmulatedEcsInner> = EmulatedEcsInner::new(config).into();
 
         let inner_moved = inner.clone();
-        let component_get_value_2 =  
-            move |lua: &Lua, (cid, name): (ComponentId, String)| {
+        let component_get_value_2 = move |lua: &Lua, (cid, name): (ComponentId, String)| {
             inner_moved.component_get_value_2(lua, (cid, name))
         };
 
         let inner_moved = inner.clone();
-        let component_set_value_2 = 
+        let component_set_value_2 =
             move |lua: &Lua, (cid, name, v): (ComponentId, String, mlua::MultiValue)| {
-            inner_moved.component_set_value_2(lua, (cid, name, v))
-        };
+                inner_moved.component_set_value_2(lua, (cid, name, v))
+            };
 
         let inner_moved = inner.clone();
         let entity_inflict_damage =
             move |lua: &Lua, (eid, amount, damage_type, args): (i64, f64, String, MultiValue)| {
-            inner_moved.entity_inflict_damage(lua, (eid, amount, damage_type, args))
-        };
+                inner_moved.entity_inflict_damage(lua, (eid, amount, damage_type, args))
+            };
 
         let funcs = vec![
             (
                 "GetUpdatedEntityID",
-                lua.create_function(Self::get_updated_entity_id)?
+                lua.create_function(Self::get_updated_entity_id)?,
             ),
             (
                 "EntityGetFirstComponent",
-                lua.create_function(EmulatedEcsInner::entity_get_first_component)?
+                lua.create_function(EmulatedEcsInner::entity_get_first_component)?,
             ),
             (
                 "EntityGetFirstComponentIncludingDisabled",
-                lua.create_function(EmulatedEcsInner::entity_get_first_component)?
+                lua.create_function(EmulatedEcsInner::entity_get_first_component)?,
             ),
             (
                 "EntityGetComponent",
-                lua.create_function(EmulatedEcsInner::entity_get_component)?
+                lua.create_function(EmulatedEcsInner::entity_get_component)?,
             ),
             (
                 "ComponentSetValue2",
-                lua.create_function(component_set_value_2)?
+                lua.create_function(component_set_value_2)?,
             ),
             (
                 "ComponentGetValue2",
-                lua.create_function(component_get_value_2)?
+                lua.create_function(component_get_value_2)?,
             ),
             (
                 "EntityInflictDamage",
-                lua.create_function(entity_inflict_damage)?
-            )
+                lua.create_function(entity_inflict_damage)?,
+            ),
         ];
 
         Ok(Self { inner, funcs })

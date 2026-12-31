@@ -1,22 +1,23 @@
-
+use crate::utils::call_graph::{
+    call_tree::CallTree,
+    stack_frames::{ActionStackFrame, ProjectileStackFrame},
+};
 use std::cell::{Ref, RefCell};
-use crate::utils::call_graph::{call_tree::CallTree, stack_frames::{ActionStackFrame, ProjectileStackFrame}};
 
 #[derive(Debug)]
 pub struct StackTracker<T> {
-    current_state: RefCell<CallTree<T>>
+    current_state: RefCell<CallTree<T>>,
 }
 
-impl <T> StackTracker<T> {
-
+impl<T> StackTracker<T> {
     pub fn new() -> Self {
         Self {
-            current_state: CallTree::new().into()
+            current_state: CallTree::new().into(),
         }
     }
 
     /// Push a stack frame into the action tracker.
-    /// 
+    ///
     /// Returns a RAII guard that pops the stack when dropped.
     #[must_use]
     pub fn push(&'_ self, frame: T) -> StackTrackerGuard<'_, T> {
@@ -25,7 +26,7 @@ impl <T> StackTracker<T> {
     }
 
     /// Push a stack frame without creating the RAII guard.
-    /// 
+    ///
     /// Safety
     /// ---
     /// Pushing a frame itself does not incur any unsafe behavior, but without
@@ -36,7 +37,7 @@ impl <T> StackTracker<T> {
     }
 
     /// Pop the item from the action stack.
-    /// 
+    ///
     /// If current action is the root action, its call tree will be saved.
     pub fn pop(&self) {
         self.current_state.borrow_mut().pop();
@@ -52,7 +53,7 @@ impl <T> StackTracker<T> {
     }
 
     /// Discard all recorded calls and unfinished frames.
-    /// 
+    ///
     /// TODO: safeguard against orphan stack tracker guard.
     pub fn reset(&self) {
         *self.current_state.borrow_mut() = CallTree::new();
@@ -60,18 +61,16 @@ impl <T> StackTracker<T> {
 }
 
 pub struct StackTrackerGuard<'a, T> {
-    tracker: &'a StackTracker<T>
+    tracker: &'a StackTracker<T>,
 }
 
-impl <'a, T> StackTrackerGuard<'a, T> {
-    pub fn new(
-        tracker: &'a StackTracker<T>
-    ) -> Self {
+impl<'a, T> StackTrackerGuard<'a, T> {
+    pub fn new(tracker: &'a StackTracker<T>) -> Self {
         Self { tracker }
     }
 }
 
-impl <'a, T> Drop for StackTrackerGuard<'a, T> {
+impl<'a, T> Drop for StackTrackerGuard<'a, T> {
     fn drop(&mut self) {
         self.tracker.pop();
     }

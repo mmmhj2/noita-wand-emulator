@@ -1,6 +1,11 @@
 //! Solver for velocity-dependent projectile damage.
 
-use crate::solver::{critical_damage::CriticalDamage, damages::{DamageTypes, HasDamageByTypes}, environ::Solver, velocity_dependent_damage::MaximalVelocityDamage::{Conditional, NotApplicable, Unconditional}};
+use crate::solver::{
+    critical_damage::CriticalDamage,
+    damages::{DamageTypes, HasDamageByTypes},
+    environ::Solver,
+    velocity_dependent_damage::MaximalVelocityDamage::{Conditional, NotApplicable, Unconditional},
+};
 
 #[derive(Debug, Clone)]
 pub enum MaximalVelocityDamage {
@@ -8,21 +13,21 @@ pub enum MaximalVelocityDamage {
     /// is enough time for acceleration.
     Unconditional(f64),
     /// The maximal damage can only be reached conditionally.
-    /// 
+    ///
     /// Examples include dependency on randomization of inital speed,
     /// gravitaional or air friction acceleration on the first frame.
     Conditional(f64),
-    NotApplicable
+    NotApplicable,
 }
 
 impl MaximalVelocityDamage {
     const TERMINAL_SPEED: f64 = 1000.0;
 
     /// Do one frame of speed calculation.
-    /// 
+    ///
     /// Used to determine whether the projectile can survive the speed cut off
     /// after the first frame.
-    /// 
+    ///
     /// Only speed magnitude is considered, and its direction is always assumed
     /// to be the same as or opposite to the gravitation, so this function
     /// always yields the maximal and minimal possible speed.
@@ -30,7 +35,7 @@ impl MaximalVelocityDamage {
         initial_speed_min: f64,
         initial_speed_max: f64,
         gravity_y: f64,
-        friction: f64
+        friction: f64,
     ) -> (f64, f64) {
         assert!((0.0 <= initial_speed_min) & (initial_speed_min <= initial_speed_max));
         let gravity_y = gravity_y.abs() / 60.0;
@@ -40,15 +45,16 @@ impl MaximalVelocityDamage {
             initial_speed_max + gravity_y,
             initial_speed_max - gravity_y,
             initial_speed_min + gravity_y,
-            initial_speed_min - gravity_y
-        ].map(|f| f.abs());
+            initial_speed_min - gravity_y,
+        ]
+        .map(|f| f.abs());
         v.sort_by(|a, b| a.partial_cmp(b).expect("NaN should not appear in speeds."));
 
         (v[0] * friction, v[3] * friction)
     }
 
     /// Solver for velocity dependent damage.
-    /// 
+    ///
     /// This special damage mechanism only works for Projectile damage type. For
     /// certain projectiles like arrow to exploit this mechanism, additional
     /// projectile damages must be added via the shot state. See
@@ -66,15 +72,11 @@ impl MaximalVelocityDamage {
     ///     projectile.
     ///  5. Calculate the multiplier with minimal initial speed and terminal
     ///     velocity.
-    /// 
+    ///
     /// It could be significantly larger than the actual in-game damage.
-    /// 
+    ///
     /// This mechanism is multiplicative. Order of application does not matter.
-    pub fn solve(
-        solver: &Solver,
-        projectile_name: &str,
-        base_damage: &CriticalDamage
-    ) -> Self {
+    pub fn solve(solver: &Solver, projectile_name: &str, base_damage: &CriticalDamage) -> Self {
         let projectile = solver
             .get_projectile(projectile_name)
             .expect("projectile not found");
@@ -93,7 +95,7 @@ impl MaximalVelocityDamage {
             log::warn!("Projectile does not have any projectile-typed damage.");
             return NotApplicable;
         };
-        let shot_state= solver.get_shot_state();
+        let shot_state = solver.get_shot_state();
         let speed_min = vdd.initial_speed_min * shot_state.speed_multiplier;
         let speed_max = vdd.initial_speed_max * shot_state.speed_multiplier;
         let gravity_y = vdd.velocity.gravity_y + shot_state.gravity;
@@ -116,7 +118,9 @@ impl MaximalVelocityDamage {
                 "Minimal initial speed for projectile is too slow. \
                 Result can only be achieved with due randomization."
             );
-            let speed_min = vdd.die_on_low_velocity_limit.max(vdd.damage_scale_max_speed);
+            let speed_min = vdd
+                .die_on_low_velocity_limit
+                .max(vdd.damage_scale_max_speed);
             let mult = Self::TERMINAL_SPEED / speed_min;
             return Conditional(base_damage * mult);
         }

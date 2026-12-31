@@ -1,7 +1,7 @@
 //! Test for some premade wand builds on noita.wiki.gg
 
-use std::path::PathBuf;
 use noita_rust_intepreter::lua_vm;
+use std::path::PathBuf;
 
 mod common;
 
@@ -18,7 +18,7 @@ fn add_trigger_failure() {
         "DAMAGE",
         "DAMAGE",
         "BLOOD_MAGIC",
-        "SLOW_BULLET"
+        "SLOW_BULLET",
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
@@ -40,7 +40,7 @@ fn spell_duplication() {
         "DIVIDE_2",
         "DUPLICATE",
         "LIGHT_BULLET",
-        "MATERIAL_WATER"
+        "MATERIAL_WATER",
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
@@ -64,7 +64,7 @@ fn wand_refresh() {
         "LIGHT_BULLET",
         "BURST_3",
         "MATERIAL_WATER",
-        "WAND_REFRESH"
+        "WAND_REFRESH",
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();

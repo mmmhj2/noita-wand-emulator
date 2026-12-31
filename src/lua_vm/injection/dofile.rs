@@ -1,6 +1,11 @@
 //! Patches global `dofile` and `dofile_once` calls
 
-use std::{cell::{OnceCell, RefCell}, collections::HashSet, path::PathBuf, rc::Rc};
+use std::{
+    cell::{OnceCell, RefCell},
+    collections::HashSet,
+    path::PathBuf,
+    rc::Rc,
+};
 
 use crate::lua_vm::injection::PreloadPatcher;
 use mlua::{Function, Lua};
@@ -44,7 +49,7 @@ fn dofile_once_impl(
 #[derive(Clone)]
 pub struct DofileOnceState {
     visited: Rc<RefCell<HashSet<String>>>,
-    baseline: OnceCell<HashSet<String>>
+    baseline: OnceCell<HashSet<String>>,
 }
 
 impl DofileOnceState {
@@ -55,7 +60,8 @@ impl DofileOnceState {
     }
 
     pub fn restore(&self) {
-        *self.visited.borrow_mut() = self.baseline
+        *self.visited.borrow_mut() = self
+            .baseline
             .get()
             .expect("baseline snapshot should be saved before restoring")
             .clone();
@@ -81,7 +87,10 @@ impl DofilePatcher {
         Ok(Self {
             dofile_func,
             dofile_once_func,
-            state: DofileOnceState { visited, baseline: OnceCell::new() },
+            state: DofileOnceState {
+                visited,
+                baseline: OnceCell::new(),
+            },
         })
     }
 

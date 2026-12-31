@@ -16,7 +16,7 @@ pub use injection::{EcsEmulationConfig, PatcherConfig};
 pub struct LuaVM {
     vm: Lua,
     tracker: Tracker,
-    dofile_once: DofileOnceState
+    dofile_once: DofileOnceState,
 }
 
 /// Extracted from `gun.lua`
@@ -93,12 +93,12 @@ impl LuaVM {
         Ok(Self {
             vm: lua,
             tracker,
-            dofile_once
+            dofile_once,
         })
     }
 
     /// Reset all non-constant global states in the Lua virtual machine.
-    /// 
+    ///
     /// Does not touch any Rust side states such as ECS emulators or trackers.
     /// Keeps the action table and global functions unchanged.
     fn reset_lua_global_states(&self) -> anyhow::Result<()> {
@@ -111,8 +111,8 @@ impl LuaVM {
     /// Restore all mutable state for a new wand or shot.
     ///
     /// Call only after values extracted from the previous shot no longer
-    /// borrow the trackers. 
-    /// 
+    /// borrow the trackers.
+    ///
     /// Note: The current ECS emulation exposes no state mutators, so its
     /// configured component values need no reset.
     pub fn reset_for_next_shot(&self) -> anyhow::Result<()> {
@@ -122,6 +122,10 @@ impl LuaVM {
         Ok(())
     }
 
-    pub fn get_vm(&self) -> &Lua { &self.vm }
-    pub fn get_tracker(&self) -> &Tracker { &self.tracker }
+    pub fn get_vm(&self) -> &Lua {
+        &self.vm
+    }
+    pub fn get_tracker(&self) -> &Tracker {
+        &self.tracker
+    }
 }

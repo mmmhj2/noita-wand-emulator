@@ -5,10 +5,7 @@ use mlua::Value;
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LuaDecodeError {
     #[error("expected {expected} arguments, got {actual}")]
-    WrongArgumentCount {
-        expected: usize,
-        actual: usize,
-    },
+    WrongArgumentCount { expected: usize, actual: usize },
     #[error("argument {index} (`{field}`): expected {expected}, got {actual}")]
     InvalidField {
         index: usize,
@@ -142,7 +139,10 @@ pub trait NilToString {
     fn unwrap_to_string(self) -> String;
 }
 
-impl<T> NilToString for Option<T> where T: ToString + mlua::FromLua {
+impl<T> NilToString for Option<T>
+where
+    T: ToString + mlua::FromLua,
+{
     fn unwrap_to_string(self) -> String {
         match self {
             Some(t) => t.to_string(),

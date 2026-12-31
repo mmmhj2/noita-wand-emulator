@@ -1,18 +1,15 @@
 //! tests for divide-by chains
 
+use noita_rust_intepreter::{
+    lua_vm, utils::call_graph::stack_frames::ProjectileStackFrame::ProjectileSpawn,
+};
 use std::path::PathBuf;
-use noita_rust_intepreter::{lua_vm, utils::call_graph::stack_frames::ProjectileStackFrame::ProjectileSpawn};
 
 mod common;
 
 #[test]
 fn divide_by_chain_4_10_2() {
-    const SPELLS: [&str; 4] = [
-        "DIVIDE_4",
-        "DIVIDE_10",
-        "DIVIDE_2",
-        "LIGHT_BULLET"
-    ];
+    const SPELLS: [&str; 4] = ["DIVIDE_4", "DIVIDE_10", "DIVIDE_2", "LIGHT_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
     let vm = lua_vm::LuaVM::try_new(path).unwrap();
@@ -37,7 +34,7 @@ fn divide_by_chain_4_10_2_4() {
         "DIVIDE_10",
         "DIVIDE_2",
         "DIVIDE_4",
-        "LIGHT_BULLET"
+        "LIGHT_BULLET",
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
@@ -58,12 +55,7 @@ fn divide_by_chain_4_10_2_4() {
 
 #[test]
 fn divide_by_chain_10_10_10() {
-    const SPELLS: [&str; 4] = [
-        "DIVIDE_10",
-        "DIVIDE_10",
-        "DIVIDE_10",
-        "LIGHT_BULLET"
-    ];
+    const SPELLS: [&str; 4] = ["DIVIDE_10", "DIVIDE_10", "DIVIDE_10", "LIGHT_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
     let vm = lua_vm::LuaVM::try_new(path).unwrap();
@@ -88,7 +80,7 @@ fn divide_by_chain_10_10_4_2() {
         "DIVIDE_10",
         "DIVIDE_4",
         "DIVIDE_2",
-        "LIGHT_BULLET"
+        "LIGHT_BULLET",
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
@@ -109,11 +101,7 @@ fn divide_by_chain_10_10_4_2() {
 
 #[test]
 fn divide_by_modifier_naive() {
-    const SPELLS: [&str; 3] = [
-        "DIVIDE_10",
-        "DAMAGE",
-        "LIGHT_BULLET"
-    ];
+    const SPELLS: [&str; 3] = ["DIVIDE_10", "DAMAGE", "LIGHT_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
     let vm = lua_vm::LuaVM::try_new(path).unwrap();
@@ -130,7 +118,7 @@ fn divide_by_modifier_correct() {
         "DIVIDE_2",
         "DIVIDE_2",
         "DAMAGE",
-        "LIGHT_BULLET"
+        "LIGHT_BULLET",
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();

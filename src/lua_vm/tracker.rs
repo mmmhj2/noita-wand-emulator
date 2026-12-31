@@ -2,19 +2,21 @@
 
 use std::sync::Arc;
 
-use crate::lua_vm::tracker::{stack_tracker::ActionStackTracker, stack_tracker::ProjectileStackTracker};
+use crate::lua_vm::tracker::{
+    stack_tracker::ActionStackTracker, stack_tracker::ProjectileStackTracker,
+};
 
 mod stack_tracker;
 
 #[derive(Debug)]
 struct TrackerImpl {
     pub action_stack: ActionStackTracker,
-    pub projectile_stack: ProjectileStackTracker
+    pub projectile_stack: ProjectileStackTracker,
 }
 
 #[derive(Debug, Clone)]
 pub struct Tracker {
-    inner: Arc<TrackerImpl>
+    inner: Arc<TrackerImpl>,
 }
 
 impl Tracker {
@@ -22,8 +24,9 @@ impl Tracker {
         Self {
             inner: TrackerImpl {
                 action_stack: ActionStackTracker::new(),
-                projectile_stack: ProjectileStackTracker::new()
-            }.into()
+                projectile_stack: ProjectileStackTracker::new(),
+            }
+            .into(),
         }
     }
 

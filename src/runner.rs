@@ -27,16 +27,15 @@ pub fn run(cli: &Cli) -> anyhow::Result<String> {
         initial_hp: cli.initial_hp,
         initial_money: cli.initial_money,
     };
-    let patcher_config = PatcherConfig {
-        ecs: ecs_config
-    };
-    let vm =
-        LuaVM::try_new_with_ecs_config(cli.resources.clone(), patcher_config).with_context(|| {
+    let patcher_config = PatcherConfig { ecs: ecs_config };
+    let vm = LuaVM::try_new_with_ecs_config(cli.resources.clone(), patcher_config).with_context(
+        || {
             format!(
                 "failed to initialize the Lua VM from resource root `{}`",
                 cli.resources.display()
             )
-        })?;
+        },
+    )?;
 
     let spells = cli
         .actions

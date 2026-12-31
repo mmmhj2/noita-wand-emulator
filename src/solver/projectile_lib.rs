@@ -1,12 +1,25 @@
 //! Library for definition of all projectiles
 
-use std::{cell::OnceCell, collections::HashMap, ffi::OsStr, fs, path::{Path, PathBuf}, rc::Rc};
+use std::{
+    cell::OnceCell,
+    collections::HashMap,
+    ffi::OsStr,
+    fs,
+    path::{Path, PathBuf},
+    rc::Rc,
+};
 
+use quick_xml::XmlVersion;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
-use quick_xml::XmlVersion;
 
-use crate::solver::{damages::DamageTypes, projectile_definition::{ExplosionConfig, ProjectileComponentDefinition, ProjectileType, VelocityComponent, VelocityDependentDamageConfig}};
+use crate::solver::{
+    damages::DamageTypes,
+    projectile_definition::{
+        ExplosionConfig, ProjectileComponentDefinition, ProjectileType, VelocityComponent,
+        VelocityDependentDamageConfig,
+    },
+};
 
 /// A single XML element with its attributes and children.
 ///
@@ -66,7 +79,7 @@ impl XmlNode {
 }
 
 /// A parsed XML document kept alive long enough to inspect its elements.
-/// 
+///
 /// TODO: This struct exists to mimic `roxmltree` behavior to facilitate
 /// migration from `roxmltree` to `quick_xml`. Revisit and refactor after
 /// stablization.
@@ -99,9 +112,7 @@ impl XmlDocument {
                 }
                 Event::End(_) => {
                     let Some(node) = stack.pop() else {
-                        return Err(anyhow::anyhow!(
-                            "unexpected closing tag in XML document"
-                        ));
+                        return Err(anyhow::anyhow!("unexpected closing tag in XML document"));
                     };
                     match stack.last_mut() {
                         Some(parent) => parent.children.push(node),
@@ -132,19 +143,19 @@ impl XmlDocument {
 struct ProjectileLibraryInner {
     /// TODO: Hashing `PathBuf` seems fragile to me, but that is how the game
     /// identifies projectiles. Maybe find a better way?
-    pub library: HashMap<PathBuf, ProjectileComponentDefinition>
+    pub library: HashMap<PathBuf, ProjectileComponentDefinition>,
 }
 
 impl ProjectileLibraryInner {
-
     fn collect_xml_files(root_dir: &Path) -> Result<Vec<PathBuf>, anyhow::Error> {
         let xml_extension = OsStr::new("xml");
 
         let files: Vec<_> = walkdir::WalkDir::new(root_dir)
-            .follow_links(false)        // We don't want symlink shenanigans
+            .follow_links(false) // We don't want symlink shenanigans
             .into_iter()
             .collect::<Result<Vec<_>, _>>()?;
-        let xml_files: Vec<_> = files.into_iter()
+        let xml_files: Vec<_> = files
+            .into_iter()
             .filter(|p| p.file_type().is_file())
             .filter(|p| p.path().extension() == Some(xml_extension))
             .map(|p| p.into_path())
@@ -152,47 +163,45 @@ impl ProjectileLibraryInner {
         Ok(xml_files)
     }
 
-    fn parse_projectile_component(projectile_component: &XmlNode) -> Result<ProjectileComponentDefinition, anyhow::Error> {
+    fn parse_projectile_component(
+        projectile_component: &XmlNode,
+    ) -> Result<ProjectileComponentDefinition, anyhow::Error> {
         let mut projectile_type: OnceCell<ProjectileType> = OnceCell::new();
         let mut damage_by_types = HashMap::new();
         let mut has_velocity_dependent_damage = false;
-        let mut velocity: VelocityDependentDamageConfig  = Default::default();
+        let mut velocity: VelocityDependentDamageConfig = Default::default();
 
         for (name, value) in projectile_component.attributes() {
             match name {
                 "damage" => {
                     damage_by_types.insert(DamageTypes::Projectile, value.parse::<f64>()?);
-                },
+                }
                 // Velocity dependent damages
                 "damage_scaled_by_speed" => {
                     // TODO: check this truthy condition
                     has_velocity_dependent_damage = matches!(value, "true" | "True" | "1");
-                },
-                "speed_min" => {
-                    velocity.initial_speed_min = value.parse::<f64>()?
-                },
-                "speed_max" => {
-                    velocity.initial_speed_max = value.parse::<f64>()?
-                },
+                }
+                "speed_min" => velocity.initial_speed_min = value.parse::<f64>()?,
+                "speed_max" => velocity.initial_speed_max = value.parse::<f64>()?,
                 "die_on_low_velocity_limit" => {
                     velocity.die_on_low_velocity_limit = value.parse::<f64>()?
-                },
+                }
                 "die_on_low_velocity" => {
                     velocity.die_on_low_velocity = matches!(value, "true" | "True" | "1");
-                },
+                }
                 "damage_scale_max_speed" => {
                     velocity.damage_scale_max_speed = value.parse::<f64>()?;
-                },
+                }
                 "projectile_type" => {
-                    projectile_type.set(ProjectileType::try_from(value)?)
+                    projectile_type
+                        .set(ProjectileType::try_from(value)?)
                         .map_err(|_| log::warn!("duplicated projectile_type definition"));
                 }
                 _ => {}
             }
         }
 
-        let damage_by_type_config = projectile_component
-            .find_descendant("damage_by_type");
+        let damage_by_type_config = projectile_component.find_descendant("damage_by_type");
         if let Some(damage_by_type_config) = damage_by_type_config {
             // FIXME: Seems to be a quadratic complexity degration.
             for (name, value) in damage_by_type_config.attributes() {
@@ -224,15 +233,14 @@ impl ProjectileLibraryInner {
 
         let mut has_explosion = false;
         let mut explosion: ExplosionConfig = Default::default();
-        let explosion_config = projectile_component
-            .find_descendant("config_explosion");
+        let explosion_config = projectile_component.find_descendant("config_explosion");
         if let Some(explosion_config) = explosion_config {
             has_explosion = true;
             for (name, value) in explosion_config.attributes() {
                 match name {
                     "damage" => {
                         explosion.damage = value.parse::<f64>()?;
-                    },
+                    }
                     "explosion_radius" => {
                         explosion.radius = value.parse::<f64>()?;
                     }
@@ -249,12 +257,16 @@ impl ProjectileLibraryInner {
         }
 
         // Defaults to Projectile types.
-        let projectile_type = projectile_type.take()
-            .unwrap_or(ProjectileType::Projectile);
+        let projectile_type = projectile_type.take().unwrap_or(ProjectileType::Projectile);
         let explosion = has_explosion.then_some(explosion);
         let velocity = has_velocity_dependent_damage.then_some(velocity);
 
-        Ok(ProjectileComponentDefinition { projectile_type, damage_by_types, explosion, velocity })
+        Ok(ProjectileComponentDefinition {
+            projectile_type,
+            damage_by_types,
+            explosion,
+            velocity,
+        })
     }
 
     fn parse_velocity_component(node: &XmlNode) -> Result<VelocityComponent, anyhow::Error> {
@@ -262,10 +274,10 @@ impl ProjectileLibraryInner {
 
         for (name, value) in node.attributes() {
             match name {
-                "gravity_x" => velocity_component.gravity_x = value.parse::<>()?,
-                "gravity_y" => velocity_component.gravity_y = value.parse::<>()?,
-                "air_friction" => velocity_component.friction = value.parse::<>()?,
-                "mass" => velocity_component.mass = value.parse::<>()?,
+                "gravity_x" => velocity_component.gravity_x = value.parse()?,
+                "gravity_y" => velocity_component.gravity_y = value.parse()?,
+                "air_friction" => velocity_component.friction = value.parse()?,
+                "mass" => velocity_component.mass = value.parse()?,
                 _ => {}
             }
         }
@@ -277,12 +289,18 @@ impl ProjectileLibraryInner {
         let document = XmlDocument::parse(path)?;
 
         let Some(entity) = document.find_descendant("Entity") else {
-            log::warn!("file {} ignored due to missing Entity tag", path.to_string_lossy());
+            log::warn!(
+                "file {} ignored due to missing Entity tag",
+                path.to_string_lossy()
+            );
             return Err(anyhow::anyhow!("missing Entity tag"));
         };
 
         let Some(projectile_component) = entity.find_descendant("ProjectileComponent") else {
-            log::warn!("file {} ignored due to missing ProjectileComponent tag", path.to_string_lossy());
+            log::warn!(
+                "file {} ignored due to missing ProjectileComponent tag",
+                path.to_string_lossy()
+            );
             return Err(anyhow::anyhow!("missing ProjectileComponent tag"));
         };
 
@@ -290,7 +308,8 @@ impl ProjectileLibraryInner {
 
         // Find the velocity component
         if let Some(velocity) = &mut projectile_component.velocity {
-            let velocity_component = entity.find_descendant("Base")
+            let velocity_component = entity
+                .find_descendant("Base")
                 .expect("`Base` should always exist")
                 .find_descendant("VelocityComponent");
 
@@ -346,22 +365,24 @@ impl ProjectileLibraryInner {
             let parsed_result = Self::parse_xml_tree(&file);
 
             match parsed_result {
-                Ok(ok) => {
-                    match Self::normalize_projectile_path(&file, root_dir) {
-                        Some(normalized_path) => {
-                            library.insert(normalized_path, ok);
-                        },
-                        None => {
-                            log::warn!(
-                                "failed to normalize {}: path is not under a `data` directory. this file is ignored",
-                                file.to_string_lossy()
-                            );
-                        }
+                Ok(ok) => match Self::normalize_projectile_path(&file, root_dir) {
+                    Some(normalized_path) => {
+                        library.insert(normalized_path, ok);
+                    }
+                    None => {
+                        log::warn!(
+                            "failed to normalize {}: path is not under a `data` directory. this file is ignored",
+                            file.to_string_lossy()
+                        );
                     }
                 },
                 Err(err) => {
-                    log::warn!("failed to parse {}: {}. this file is ignored", file.to_string_lossy(), err)
-                },
+                    log::warn!(
+                        "failed to parse {}: {}. this file is ignored",
+                        file.to_string_lossy(),
+                        err
+                    )
+                }
             }
         }
 
@@ -371,18 +392,16 @@ impl ProjectileLibraryInner {
 
 #[derive(Debug, Clone)]
 pub struct ProjectileLibrary {
-    inner: Rc<ProjectileLibraryInner>
+    inner: Rc<ProjectileLibraryInner>,
 }
 
 impl ProjectileLibrary {
     pub fn parse(resource_directory: &Path) -> Result<Self, anyhow::Error> {
         assert!(resource_directory.is_dir());
 
-        Ok(
-            ProjectileLibrary {
-                inner: ProjectileLibraryInner::parse(resource_directory)?.into()
-            }
-        )
+        Ok(ProjectileLibrary {
+            inner: ProjectileLibraryInner::parse(resource_directory)?.into(),
+        })
     }
 
     pub fn query(&self, path: &Path) -> Option<&ProjectileComponentDefinition> {
@@ -392,9 +411,9 @@ impl ProjectileLibrary {
 
 #[cfg(test)]
 mod test {
-    use std::{fs, path::PathBuf};
-    use crate::solver::damages::DamageTypes::*;
     use super::*;
+    use crate::solver::damages::DamageTypes::*;
+    use std::{fs, path::PathBuf};
 
     #[test]
     fn collect_xml() {

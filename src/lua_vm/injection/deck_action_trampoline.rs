@@ -1,20 +1,23 @@
 //! Trampoline injected for all actions.
-//! 
+//!
 //! Lua 5.1 does not support patching `table.insert()` etc. as they don't respect
 //! metatable methods. We patch `action` calls instead to record decks.
 
 use mlua::{Function, Lua, Table};
 
-use crate::{lua_vm::{injection::PostloadPatcher, tracker::Tracker}, utils::{call_graph::stack_frames::ActionStackFrame, table::utils::NilToString}};
+use crate::{
+    lua_vm::{injection::PostloadPatcher, tracker::Tracker},
+    utils::{call_graph::stack_frames::ActionStackFrame, table::utils::NilToString},
+};
 
 pub struct DeckActionTrampoline {
-    tracker: Tracker
+    tracker: Tracker,
 }
 
 impl DeckActionTrampoline {
     pub fn new(tracker: &Tracker) -> Self {
         Self {
-            tracker: tracker.clone()
+            tracker: tracker.clone(),
         }
     }
 
@@ -24,7 +27,7 @@ impl DeckActionTrampoline {
         old_action: &Function,
         lua: &Lua,
         recursion_level: Option<i64>,
-        iteration: Option<i64>
+        iteration: Option<i64>,
     ) -> mlua::Result<Option<i64>> {
         log::info!(
             "Trace: action for {} invoked (recursion_level={}, iteration={}).",
@@ -32,11 +35,11 @@ impl DeckActionTrampoline {
             recursion_level.unwrap_to_string(),
             iteration.unwrap_to_string(),
         );
-        let _guard = tracker.get_action_stack_tracker().push(
-            ActionStackFrame{
-                id: id.to_string(), recursion_level, iteration
-            }
-        );
+        let _guard = tracker.get_action_stack_tracker().push(ActionStackFrame {
+            id: id.to_string(),
+            recursion_level,
+            iteration,
+        });
 
         let result: Option<i64> = old_action.call((recursion_level, iteration))?;
 
@@ -63,9 +66,10 @@ impl PostloadPatcher for DeckActionTrampoline {
                         &old_action,
                         lua,
                         recursion_level,
-                        iteration
+                        iteration,
                     )
-            })?;
+                },
+            )?;
             action.set("action", new_action)?;
         }
 

@@ -13,7 +13,7 @@ pub struct ActionStackFrame {
 /// Stack frame for projectiles
 #[derive(Debug)]
 pub struct ProjectileSpawnStackFrame {
-    pub file: String
+    pub file: String,
 }
 
 /// Stack frame for triggers
@@ -23,17 +23,17 @@ pub enum ProjectileStateGroupStackFrame {
     TriggerHitWorld,
     TriggerDeath,
     /// Projectile shot state group created by calling `_draw_actions_for_shot`
-    Initial
+    Initial,
 }
 
 #[derive(Debug)]
 pub struct ProjectileStateStackFrame {
-    pub shot_state: ShotState
+    pub shot_state: ShotState,
 }
 
 #[derive(Debug)]
 pub enum ProjectileStackFrame {
     ProjectileSpawn(ProjectileSpawnStackFrame),
     ProjectileStateGroup(ProjectileStateGroupStackFrame),
-    ProjectileState(ProjectileStateStackFrame)
+    ProjectileState(ProjectileStateStackFrame),
 }

@@ -3,9 +3,9 @@
 //! The Lua side is defined by `ConfigGunActionInfo_Init()` and
 //! `ConfigGunActionInfo_PassToGame()` in `gunaction_generated.lua`. The
 //! generated function passes the fields positionally.
-//! 
+//!
 //! See also https://noita.wiki.gg/wiki/Documentation:_ConfigGunActionInfo
-//! 
+//!
 //! Damages in the Lua script are scale down to 1/25 for some reason, and the
 //! raw numbers may deviate from in-game display.
 
@@ -188,7 +188,8 @@ impl ShotState {
             return Err(LuaDecodeError::WrongArgumentCount {
                 expected: SHOT_STATE_ARGUMENT_COUNT,
                 actual: values.len(),
-            }.into());
+            }
+            .into());
         }
 
         let arguments = LuaArguments { values };
@@ -274,7 +275,10 @@ impl ShotState {
 }
 
 impl FromLuaMulti for ShotState {
-    fn from_lua_multi(mut values: mlua::prelude::LuaMultiValue, _lua: &mlua::prelude::Lua) -> mlua::prelude::LuaResult<Self> {
+    fn from_lua_multi(
+        mut values: mlua::prelude::LuaMultiValue,
+        _lua: &mlua::prelude::Lua,
+    ) -> mlua::prelude::LuaResult<Self> {
         let result = Self::from_lua_values(values.make_contiguous());
         result.map_err(|e| mlua::Error::external(e))
     }

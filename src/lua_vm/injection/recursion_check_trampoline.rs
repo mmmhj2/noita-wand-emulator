@@ -2,17 +2,19 @@
 
 use mlua::{Lua, Table};
 
-use crate::{lua_vm::{injection::{PostloadPatcher, TrampolinePatcher}}, utils::table::utils::NilToString};
+use crate::{
+    lua_vm::injection::{PostloadPatcher, TrampolinePatcher},
+    utils::table::utils::NilToString,
+};
 
 pub struct RecursionCheckTrampoline;
 
 impl RecursionCheckTrampoline {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    fn check_recursion(
-        lua: &Lua,
-        (data, rec): (Option<Table>, Option<i64>)
-    ) -> mlua::Result<i64> {
+    fn check_recursion(lua: &Lua, (data, rec): (Option<Table>, Option<i64>)) -> mlua::Result<i64> {
         let (id, iid) = match data.as_ref() {
             Some(data) => (
                 data.get::<String>("id")?,
@@ -25,13 +27,25 @@ impl RecursionCheckTrampoline {
         #[cfg(not(feature = "thic"))]
         {
             use mlua::Function;
-            let old_func = lua.globals().get::<Function>(Self::trampolined_name("check_recursion"))?;
+            let old_func = lua
+                .globals()
+                .get::<Function>(Self::trampolined_name("check_recursion"))?;
             let ret = old_func.call::<i64>((data, rec))?;
 
             if ret < 0 {
-                log::info!("Trace: recursion check for {} (iid={}, rec={}) failed.", id, iid, rec.unwrap_or(0));
+                log::info!(
+                    "Trace: recursion check for {} (iid={}, rec={}) failed.",
+                    id,
+                    iid,
+                    rec.unwrap_or(0)
+                );
             } else {
-                log::info!("Trace: recursion check for {} (iid={}, rec={}) succeeded.", id, iid, rec.unwrap_or(0));
+                log::info!(
+                    "Trace: recursion check for {} (iid={}, rec={}) succeeded.",
+                    id,
+                    iid,
+                    rec.unwrap_or(0)
+                );
             }
             Ok(ret)
         }
@@ -39,22 +53,32 @@ impl RecursionCheckTrampoline {
         #[cfg(feature = "thic")]
         {
             let rec = rec.unwrap_or(0);
-            let recursive = data
-                .map_or(false, 
-                    |t| t.get::<bool>("recursive").unwrap_or(false)
-                );
-                
+            let recursive = data.map_or(false, |t| t.get::<bool>("recursive").unwrap_or(false));
 
             if recursive {
                 if rec >= lua.globals().get::<i64>("recursion_limit")? {
-                    log::info!("Trace: recursion check for {} (iid={}, rec={}) failed.", id, iid, rec);
+                    log::info!(
+                        "Trace: recursion check for {} (iid={}, rec={}) failed.",
+                        id,
+                        iid,
+                        rec
+                    );
                     Ok(-1)
                 } else {
-                    log::info!("Trace: recursion check for {} (iid={}, rec={}) succeeded.", id, iid, rec);
+                    log::info!(
+                        "Trace: recursion check for {} (iid={}, rec={}) succeeded.",
+                        id,
+                        iid,
+                        rec
+                    );
                     Ok(rec + 1)
                 }
             } else {
-                log::info!("Trace: recursion check for {} ({}) skipped due to not being recursive", id, iid);
+                log::info!(
+                    "Trace: recursion check for {} ({}) skipped due to not being recursive",
+                    id,
+                    iid
+                );
                 Ok(rec)
             }
         }

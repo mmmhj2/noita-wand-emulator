@@ -1,5 +1,5 @@
-pub mod utils;
-pub mod lua_vm;
-pub mod driver;
-pub mod solver;
 pub mod cli;
+pub mod driver;
+pub mod lua_vm;
+pub mod solver;
+pub mod utils;

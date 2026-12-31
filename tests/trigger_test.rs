@@ -7,11 +7,8 @@ use noita_rust_intepreter::lua_vm;
 mod common;
 
 #[test]
-fn simple_trigger () {
-    const SPELLS: [&str; 2] = [
-        "LIGHT_BULLET_TRIGGER",
-        "LIGHT_BULLET"
-    ];
+fn simple_trigger() {
+    const SPELLS: [&str; 2] = ["LIGHT_BULLET_TRIGGER", "LIGHT_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
     let vm = lua_vm::LuaVM::try_new(path).unwrap();
@@ -19,12 +16,12 @@ fn simple_trigger () {
 }
 
 #[test]
-fn trigger_burst () {
+fn trigger_burst() {
     const SPELLS: [&'static str; 4] = [
         "LIGHT_BULLET_TRIGGER",
         "BURST_2",
         "SLOW_BULLET",
-        "SLOW_BULLET"
+        "SLOW_BULLET",
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
@@ -34,11 +31,7 @@ fn trigger_burst () {
 
 #[test]
 fn add_trigger() {
-    const SPELLS: [&str; 3] = [
-        "ADD_TRIGGER",
-        "LIGHT_BULLET",
-        "SLOW_BULLET"
-    ];
+    const SPELLS: [&str; 3] = ["ADD_TRIGGER", "LIGHT_BULLET", "SLOW_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
     let vm = lua_vm::LuaVM::try_new(path).unwrap();
@@ -53,7 +46,7 @@ fn add_trigger() {
                 found_light_bullet = true;
             }
         });
-    
+
     // ADD_TRIGGER calls `add_projectile_x` directly, and skips the action function of LIGHT_BULLET.
     assert!(!found_light_bullet);
 }
