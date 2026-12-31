@@ -2,15 +2,15 @@
 
 use std::path::PathBuf;
 
-use clap::{Parser, ValueEnum};
+use clap::{CommandFactory, Parser, ValueEnum, error::ErrorKind};
 
-/// Emulate one Noita wand shot and optionally trace actions, projectiles, and damage.
+/// Emulate Noita wand shots and optionally trace actions, projectiles, and damage.
 #[derive(Debug, Parser)]
 #[command(
     name = "noita-rust-intepreter",
     version,
     about,
-    after_help = "Example:\n  noita-rust-intepreter --trace-actions --trace-projectiles --damage DIVIDE_4 DIVIDE_10 DIVIDE_2 LIGHT_BULLET"
+    after_help = "Examples:\n  noita-rust-intepreter --trace-actions --trace-projectiles --damage DIVIDE_4 DIVIDE_10 DIVIDE_2 LIGHT_BULLET\n  noita-rust-intepreter --batch wands.txt --output metrics.csv"
 )]
 pub struct Cli {
     /// Resource root containing `data/`
@@ -64,9 +64,61 @@ pub struct Cli {
     #[arg(long, value_enum, value_name = "LEVEL", default_value = "warn")]
     pub log_level: LogLevel,
 
-    /// Action IDs in deck order (case-sensitive)
-    #[arg(value_name = "ACTION_ID", required = true)]
+    /// Evaluate wands from this file instead of ACTION_ID arguments
+    #[arg(
+        long,
+        value_name = "WAND_FILE",
+        requires = "output",
+        conflicts_with = "actions"
+    )]
+    pub batch: Option<PathBuf>,
+
+    /// Destination CSV file for batch mode
+    #[arg(long, value_name = "OUTPUT")]
+    pub output: Option<PathBuf>,
+
+    /// Action IDs in deck order (case-sensitive); omit in batch mode
+    #[arg(
+        value_name = "ACTION_ID",
+        required_unless_present = "batch",
+        conflicts_with = "batch"
+    )]
     pub actions: Vec<String>,
+}
+
+/// The execution mode selected by the validated command line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    SingleShot,
+    Batch,
+}
+
+impl Cli {
+    /// Reject combinations that cannot form either execution mode.
+    ///
+    /// `output` cannot express its dependency through clap alone: when action
+    /// IDs are present, they conflict with `batch`, hiding the requirement.
+    pub fn validate_mode(&self) -> Result<(), clap::Error> {
+        match (&self.batch, &self.output) {
+            (Some(_), None) => Err(Self::command().error(
+                ErrorKind::MissingRequiredArgument,
+                "`--batch` requires `--output <OUTPUT>`",
+            )),
+            (None, Some(_)) => Err(Self::command().error(
+                ErrorKind::ArgumentConflict,
+                "`--output` can only be used with `--batch <WAND_FILE>`",
+            )),
+            _ => Ok(()),
+        }
+    }
+
+    pub fn mode(&self) -> Mode {
+        if self.batch.is_some() {
+            Mode::Batch
+        } else {
+            Mode::SingleShot
+        }
+    }
 }
 
 /// Supported log levels, in increasing verbosity.

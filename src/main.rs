@@ -13,6 +13,9 @@ fn main() {
 
 fn try_main() -> anyhow::Result<()> {
     let cli = Cli::parse();
+    if let Err(error) = cli.validate_mode() {
+        error.exit();
+    }
 
     SimpleLogger::new()
         .with_level(cli.log_level.into())
