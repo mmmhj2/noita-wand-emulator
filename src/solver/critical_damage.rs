@@ -82,7 +82,7 @@ impl CriticalDamage {
     }
 
     fn get_mult_from_chance(chance: f64) -> f64 {
-        chance.min(1.0) * (5.0 * chance.max(1.0))
+        5.0 * chance.max(1.0)
     }
 
     /// Solve critical damage of a projectile.
