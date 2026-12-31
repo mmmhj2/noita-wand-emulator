@@ -11,7 +11,7 @@ fn simple_trigger() {
     const SPELLS: [&str; 2] = ["LIGHT_BULLET_TRIGGER", "LIGHT_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 }
 
@@ -25,7 +25,7 @@ fn trigger_burst() {
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 }
 
@@ -34,7 +34,7 @@ fn add_trigger() {
     const SPELLS: [&str; 3] = ["ADD_TRIGGER", "LIGHT_BULLET", "SLOW_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 
     let mut found_light_bullet = false;

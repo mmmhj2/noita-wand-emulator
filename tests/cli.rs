@@ -42,7 +42,7 @@ fn zero_mana_reports_empty_action_tree_and_no_damage_targets() {
     let report = stdout(&output);
     assert!(
         report.starts_with(
-            "Starting mana: 0\nRemaining mana: 0\nMana cost: 0\nProjectile spawns: 0\n"
+            "Starting mana: 0\nMana cost: 0\nProjectile spawns: 0\n"
         ),
         "{report}"
     );
@@ -116,7 +116,7 @@ fn full_report_contains_traces_and_damage() {
         "{report}"
     );
     assert!(
-        report.contains("    CriticalDamage: IndependentOnState("),
+        report.contains("    CriticalDamage: Independent("),
         "{report}"
     );
     assert!(

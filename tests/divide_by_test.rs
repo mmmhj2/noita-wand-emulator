@@ -12,7 +12,7 @@ fn divide_by_chain_4_10_2() {
     const SPELLS: [&str; 4] = ["DIVIDE_4", "DIVIDE_10", "DIVIDE_2", "LIGHT_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 
     let mut projectile_counter = 0usize;
@@ -38,7 +38,7 @@ fn divide_by_chain_4_10_2_4() {
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 
     let mut projectile_counter = 0usize;
@@ -58,7 +58,7 @@ fn divide_by_chain_10_10_10() {
     const SPELLS: [&str; 4] = ["DIVIDE_10", "DIVIDE_10", "DIVIDE_10", "LIGHT_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 
     let mut projectile_counter = 0usize;
@@ -84,7 +84,7 @@ fn divide_by_chain_10_10_4_2() {
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 
     let mut projectile_counter = 0usize;
@@ -104,7 +104,7 @@ fn divide_by_modifier_naive() {
     const SPELLS: [&str; 3] = ["DIVIDE_10", "DAMAGE", "LIGHT_BULLET"];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 }
 
@@ -122,6 +122,6 @@ fn divide_by_modifier_correct() {
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 }

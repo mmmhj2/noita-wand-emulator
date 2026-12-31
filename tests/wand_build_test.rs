@@ -22,7 +22,7 @@ fn add_trigger_failure() {
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 }
 
@@ -44,7 +44,7 @@ fn spell_duplication() {
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 }
 
@@ -68,6 +68,6 @@ fn wand_refresh() {
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 }

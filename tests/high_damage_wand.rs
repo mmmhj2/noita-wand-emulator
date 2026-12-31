@@ -43,7 +43,7 @@ fn high_damage_wands_crit() {
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 
     let projectiles = vm.get_tracker().get_projectile_stack_tracker();
@@ -93,7 +93,7 @@ fn high_damage_wands_velocity() {
     ];
 
     let path: PathBuf = [r".", "resources"].iter().collect();
-    let vm = lua_vm::LuaVM::try_new(path).unwrap();
+    let vm = lua_vm::LuaVM::try_new(&path).unwrap();
     common::execute_spells(&SPELLS, &vm).unwrap();
 
     let projectiles = vm.get_tracker().get_projectile_stack_tracker();
