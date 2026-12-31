@@ -10,6 +10,7 @@ mod dofile;
 mod emulated_ecs_hooks;
 mod emulated_hooks;
 mod engine_function_trampoline;
+mod random;
 mod recursion_check_trampoline;
 
 pub use dofile::DofileOnceState;
@@ -50,6 +51,9 @@ pub fn apply_patches_preload(
     let emulated_ecs_hooks_patcher =
         emulated_ecs_hooks::EmulatedEcsHooks::try_new(lua, &config.ecs)?;
     emulated_ecs_hooks_patcher.patch(&lua.globals())?;
+
+    let random_patcher = random::PrngPatcher::try_new(lua, &Default::default())?;
+    random_patcher.patch(&lua.globals())?;
 
     Ok(PreloadState { dofile_once })
 }
