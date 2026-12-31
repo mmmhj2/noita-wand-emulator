@@ -156,7 +156,7 @@ mod test {
 
     use super::*;
     use crate::{
-        driver::{Driver, Spell},
+        driver::wand_generator::{WandGenerator, Spell},
         lua_vm,
         solver::{nominal_damage::NominalDamage, projectile_lib::ProjectileLibrary},
         utils::call_graph::stack_frames::ProjectileStackFrame::ProjectileSpawn,
@@ -172,7 +172,7 @@ _draw_actions_for_shot(true)
         let path: PathBuf = [r".", "resources"].iter().collect();
         let vm = lua_vm::LuaVM::try_new(path).unwrap();
 
-        let driver = Driver::new();
+        let driver = WandGenerator::new();
         let spells: Vec<Spell> = spells
             .iter()
             .map(|name| Spell::new(std::borrow::Cow::Borrowed(name)))

@@ -7,7 +7,7 @@ use std::path::Path;
 
 use anyhow::{Context, anyhow, bail};
 use noita_rust_intepreter::cli::Cli;
-use noita_rust_intepreter::driver::{Driver, Spell};
+use noita_rust_intepreter::driver::wand_generator::{WandGenerator, Spell};
 use noita_rust_intepreter::lua_vm::{EcsEmulationConfig, LuaVM, PatcherConfig};
 use noita_rust_intepreter::solver::critical_damage::CriticalDamage;
 use noita_rust_intepreter::solver::environ::Solver;
@@ -42,7 +42,7 @@ pub fn run(cli: &Cli) -> anyhow::Result<String> {
         .iter()
         .cloned()
         .map(|action_id| Spell::new(Cow::Owned(action_id)));
-    let driver = Driver::new().with_spells(spells);
+    let driver = WandGenerator::new().with_spells(spells);
     driver
         .validate_actions(vm.get_vm())
         .context("invalid deck")?;

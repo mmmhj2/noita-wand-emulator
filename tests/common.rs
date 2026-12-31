@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use noita_rust_intepreter::{
-    driver::{Driver, Spell},
+    driver::wand_generator::{WandGenerator, Spell},
     lua_vm::LuaVM,
     solver::projectile_lib::ProjectileLibrary,
     utils::call_graph::stack_frames::ActionStackFrame,
@@ -28,7 +28,7 @@ pub fn print_projectile_call_tree(vm: &LuaVM) {
 pub fn execute_spells(spells: &[&'static str], vm: &LuaVM) -> mlua::Result<()> {
     let lua = vm.get_vm();
 
-    let driver = Driver::new();
+    let driver = WandGenerator::new();
     let spells: Vec<Spell> = spells
         .iter()
         .map(|name| Spell::new(std::borrow::Cow::Borrowed(name)))
