@@ -166,7 +166,11 @@ impl WandMetrics {
             projectiles_full += 1;
             Self::add_damage(&mut nominal, &mut expected, damage);
 
-            velocity_projectile_base += expected[DamageTypes::Projectile.index()];
+            let nominal_value = damage.nominal_damage().get_damage(DamageTypes::Projectile);
+            let critical_value = damage.critical_damage().get_damage(DamageTypes::Projectile);
+            let probability = damage.critical_damage().critical_probability();
+
+            velocity_projectile_base += Self::expected_value(nominal_value, critical_value, probability);
             velocity_projectile += damage.maximal_velocity_damage().velocity_contribution();
         });
 
