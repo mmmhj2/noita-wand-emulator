@@ -111,7 +111,7 @@ fn batch_writes_fixed_schema_and_expected_damage() {
 
     let rows = csv_rows(&workspace.output);
     assert_eq!(rows.len(), 3, "header plus two wands");
-    assert!(rows.iter().all(|row| row.len() == 36));
+    assert!(rows.iter().all(|row| row.len() == 37));
 
     let header = &rows[0];
     assert_eq!(
@@ -130,7 +130,8 @@ fn batch_writes_fixed_schema_and_expected_damage() {
     assert_eq!(header[20], "expected_melee");
     assert_eq!(header[21], "expected_projectile");
     assert_eq!(header[34], "expected_holy");
-    assert_eq!(header[35], "velocity_projectile");
+    assert_eq!(header[35], "velocity_projectile_base");
+    assert_eq!(header[36], "velocity_projectile");
 
     assert_eq!(cell(&rows, 1, 0), "5");
     assert_eq!(cell(&rows, 1, 1), "40");
@@ -139,7 +140,7 @@ fn batch_writes_fixed_schema_and_expected_damage() {
     assert_eq!(cell(&rows, 1, 19), "0");
     assert_close(number(&rows, 1, 5), 0.12);
     assert_close(number(&rows, 1, 21), 0.144);
-    assert_close(number(&rows, 1, 35), 0.0);
+    assert_close(number(&rows, 1, 36), 0.0);
 
     assert_eq!(cell(&rows, 2, 2), "1");
     assert_eq!(cell(&rows, 2, 3), "2", "the trigger adds one projectile");

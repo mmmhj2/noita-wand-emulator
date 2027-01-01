@@ -73,25 +73,21 @@ impl WandMetrics {
     }
 
     fn find_special_critical(tree: &CallTree<ProjectileStackFrame>, node: NodeId) -> bool {
-        let mut found = false;
-        if matches!(
+        let found_in_group = matches!(
             tree.data(node),
             ProjectileStackFrame::ProjectileStateGroup(_)
         ) && tree
             .callee(node)
             .iter()
             .any(|&callee| matches!(tree.data(callee), ProjectileStackFrame::ProjectileSpawn(_)))
-        {
-            if let Some(state) = Self::first_shot_state(tree, node) {
-                found |= Self::has_special_critical_modifier(state);
-            }
-        }
+            && Self::first_shot_state(tree, node)
+                .is_some_and(Self::has_special_critical_modifier);
 
-        for &callee in tree.callee(node) {
-            Self::find_special_critical(tree, callee);
-        }
-
-        found
+        found_in_group
+            || tree
+                .callee(node)
+                .iter()
+                .any(|&callee| Self::find_special_critical(tree, callee))
     }
 
     fn has_special_critical_modifier(state: &ShotState) -> bool {
@@ -276,5 +272,4 @@ mod tests {
         state.extra_entities = "data/entities/other.xml".to_owned();
         assert!(!WandMetrics::has_special_critical_modifier(&state));
     }
-
 }
