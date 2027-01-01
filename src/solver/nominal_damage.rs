@@ -137,6 +137,18 @@ impl NominalDamage {
             shot_state.damage_drill_add,
         );
 
+        for dtype in DamageTypes::iter() {
+            let dmg = nominal_damage.get_damage(dtype);
+            if dmg < 0.0 {
+                log::info!(
+                    "Clamped negative damage {dmg} (type {}) to 0.0 for projectile {}.",
+                    dtype.name(),
+                    projectile_name
+                );
+                nominal_damage.set_damage(dtype, 0.0);
+            }
+        }
+
         // I'm not exactly sure how explosive damage is handled...
         if shot_state.damage_explosion_add.abs() != 0.0 || shot_state.explosion_radius.abs() != 0.0
         {
