@@ -167,6 +167,9 @@ and `holy`. Every type column is always present, including zero-valued ones.
   special critical modifier (burning, water, oil, or blood critical effects),
   whether or not its stain condition is met, and `0` otherwise. A matched
   modifier is included in the expected damage.
+- `velocity_projectile_base` sums all expected projectile damage of velocity-
+  dependent projectiles. This can be regarded as the base value of velocity-
+  dependent damage evaluation.
 - `velocity_projectile` sums maximal possible velocity-dependent projectile
   damage over applicable spawns. Inapplicable spawns contribute zero. This is
   calculated with the expected value of damage with critical hits.

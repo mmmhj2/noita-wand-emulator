@@ -29,6 +29,7 @@ pub struct WandMetrics {
     nominal: [f64; DamageTypes::COUNT],
     special_critical: bool,
     expected: [f64; DamageTypes::COUNT],
+    velocity_projectile_base: f64,
     velocity_projectile: f64,
 }
 
@@ -158,6 +159,7 @@ impl WandMetrics {
         let mut nominal = [0.0; DamageTypes::COUNT];
         let mut expected = [0.0; DamageTypes::COUNT];
         let mut velocity_projectile = 0.0;
+        let mut velocity_projectile_base = 0.0;
         let mut projectiles_full = 0;
 
         report.tree().depth_first_traversal_mut(|node, _| {
@@ -168,6 +170,7 @@ impl WandMetrics {
             projectiles_full += 1;
             Self::add_damage(&mut nominal, &mut expected, damage);
 
+            velocity_projectile_base += damage.critical_damage().get_damage(DamageTypes::Projectile);
             velocity_projectile += damage.maximal_velocity_damage().velocity_contribution();
         });
 
@@ -194,6 +197,7 @@ impl WandMetrics {
             nominal,
             special_critical,
             expected,
+            velocity_projectile_base,
             velocity_projectile,
         })
     }
@@ -213,6 +217,7 @@ impl WandMetrics {
         for damage_type in DamageTypes::iter() {
             columns.push(format!("expected_{}", damage_type.name()));
         }
+        columns.push("velocity_projectile_base".to_owned());
         columns.push("velocity_projectile".to_owned());
         columns.join(",")
     }
@@ -236,6 +241,7 @@ impl WandMetrics {
         for damage_type in DamageTypes::iter() {
             columns.push(self.expected[damage_type.index()].to_string());
         }
+        columns.push(self.velocity_projectile_base.to_string());
         columns.push(self.velocity_projectile.to_string());
         columns.join(",")
     }
