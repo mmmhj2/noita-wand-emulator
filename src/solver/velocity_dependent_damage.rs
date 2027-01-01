@@ -1,10 +1,7 @@
 //! Solver for velocity-dependent projectile damage.
 
 use crate::solver::{
-    critical_damage::CriticalDamage,
-    damages::{DamageTypes, HasDamageByTypes},
-    environ::Solver,
-    velocity_dependent_damage::MaximalVelocityDamage::{Conditional, NotApplicable, Unconditional},
+    critical_damage::CriticalDamage, damages::{DamageTypes, HasDamageByTypes}, environ::Solver, nominal_damage::{self, NominalDamage}, projectile_definition::ProjectileComponentDefinition, velocity_dependent_damage::MaximalVelocityDamage::{Conditional, NotApplicable, Unconditional},
 };
 
 #[derive(Debug, Clone)]
@@ -75,6 +72,8 @@ impl MaximalVelocityDamage {
     ///  1. Calculate the minimal and maximal initial speed by multiplying
     ///     `speed_min` and `speed_max` of the projectile and `speed_multiplier` of
     ///     the shot state.
+    ///  2. Evaluate the speed interval after the first frame, effected by
+    ///     gravity and air friction.
     ///  2. Clamp the result by `die_on_low_velocity_limit`, and halt if maximal
     ///     inital speed is still smaller than the limit.
     ///  3. Clamp the minimal result by `damage_scale_max_speed`.
@@ -86,22 +85,14 @@ impl MaximalVelocityDamage {
     /// It could be significantly larger than the actual in-game damage.
     ///
     /// This mechanism is multiplicative. Order of application does not matter.
-    pub fn solve(solver: &Solver, projectile_name: &str, base_damage: &CriticalDamage) -> Self {
-        let projectile = solver
-            .get_projectile(projectile_name)
-            .expect("projectile not found");
-
+    fn solve(solver: &Solver, projectile: &ProjectileComponentDefinition, projectile_damage: f64) -> Self {
         if projectile.velocity.is_none() {
-            log::warn!(
-                "Projectile {} does not have velocity dependent damage.",
-                projectile_name
-            );
+            log::warn!("Projectile does not have velocity dependent damage.");
             return NotApplicable;
         };
         let vdd = projectile.velocity.as_ref().unwrap();
 
-        let base_damage = base_damage.get_damage(DamageTypes::Projectile);
-        if base_damage == 0.0 {
+        if projectile_damage == 0.0 {
             log::warn!("Projectile does not have any projectile-typed damage.");
             return NotApplicable;
         };
@@ -132,12 +123,42 @@ impl MaximalVelocityDamage {
                 .die_on_low_velocity_limit
                 .max(vdd.damage_scale_max_speed);
             let mult = Self::TERMINAL_SPEED / speed_min;
-            return Conditional(base_damage * mult);
+            return Conditional(projectile_damage * mult);
         }
 
         let speed_min = speed_min.max(vdd.damage_scale_max_speed);
         let mult = Self::TERMINAL_SPEED / speed_min;
-        Unconditional(base_damage * mult)
+        Unconditional(projectile_damage * mult)
+    }
+
+    /// Determine the velocity depenedent damage from critical damage.
+    /// 
+    /// In this case the expectation of projectile damage is used.
+    pub fn solve_with_critical(
+        solver: &Solver,
+        projectile_name: &str,
+        nominal_damage: &NominalDamage,
+        critical: &CriticalDamage
+    ) -> Result<Self, anyhow::Error> {
+        let projectile = solver
+            .get_projectile(projectile_name)
+            .ok_or(anyhow::anyhow!("projectile not found"))?;
+        let prob = critical.critical_probability();
+        let projectile_damage = critical.get_damage(DamageTypes::Projectile) * (prob) + nominal_damage.get_damage(DamageTypes::Projectile) * (1.0 - prob);
+        Ok(Self::solve(solver, projectile, projectile_damage))
+    }
+
+    /// Determine the velocity depenedent damage from nominal damage.
+    pub fn solve_with_normial(
+        solver: &Solver,
+        projectile_name: &str,
+        nominal_damage: &NominalDamage,
+    ) -> Result<Self, anyhow::Error> {
+        let projectile = solver
+            .get_projectile(projectile_name)
+            .ok_or(anyhow::anyhow!("projectile not found"))?;
+        let projectile_damage = nominal_damage.get_damage(DamageTypes::Projectile);
+        Ok(Self::solve(solver, projectile, projectile_damage))
     }
 }
 

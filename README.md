@@ -149,4 +149,4 @@ and `holy`. Every type column is always present, including zero-valued ones.
   modifier is included in the expected damage.
 - `velocity_projectile` sums maximal possible velocity-dependent projectile
   damage over applicable spawns. Inapplicable spawns contribute zero. This is
-  an all-crits maximum, not an expected value.
+  calculated with the expected value of damage with critical hits.

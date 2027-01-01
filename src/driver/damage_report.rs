@@ -150,7 +150,7 @@ impl DamageReport {
                         let nominal = NominalDamage::solve(solver, projectile);
                         let critical = CriticalDamage::solve(solver, &nominal);
                         let maximal_velocity =
-                            MaximalVelocityDamage::solve(solver, projectile, &critical);
+                            MaximalVelocityDamage::solve_with_critical(solver, projectile, &nominal, &critical)?;
                         let damage = ProjectileDamage {
                             projectile: projectile.clone(),
                             nominal,

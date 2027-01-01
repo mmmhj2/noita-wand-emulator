@@ -105,7 +105,9 @@ fn high_damage_wands_velocity() {
         if let ProjectileSpawn(name) = &projectiles.get_call_tree().data(*proj_id) {
             let nominal = NominalDamage::solve(&solver, &name);
             let critical = CriticalDamage::solve(&solver, &nominal);
-            let velocity = MaximalVelocityDamage::solve(&solver, &name, &critical);
+            let velocity = 
+                MaximalVelocityDamage::solve_with_critical(&solver, &name, &nominal, &critical)
+                .unwrap();
 
             println!(
                 "{}: \n\t{:?}\n\t{:?}\n\t{:?}",
