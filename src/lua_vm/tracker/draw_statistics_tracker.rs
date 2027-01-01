@@ -13,6 +13,9 @@ struct DrawStatisticsTrackerInner {
     pub attempted_draw_actions: usize,
     /// Actions failed to be drawn.
     pub failed_draw_actions: usize,
+
+    pub attempted_recursion_checks: usize,
+    pub failed_recursion_checks: usize
 }
 
 #[derive(Debug)]
@@ -40,6 +43,14 @@ impl DrawStatisticsTracker {
         inner.failed_draw_actions += action_count;
     }
 
+    pub fn reccheck(&self, failed: bool) {
+        let mut inner = self.inner.borrow_mut();
+        inner.attempted_recursion_checks += 1;
+        if failed {
+            inner.failed_recursion_checks += 1;
+        }
+    }
+
     pub fn reset(&self) {
         let mut inner = self.inner.borrow_mut();
         *inner = DrawStatisticsTrackerInner::default();
@@ -58,5 +69,13 @@ impl DrawStatisticsTracker {
     pub fn get_failed_draws(&self) -> (usize, usize) {
         let inner = self.inner.borrow();
         (inner.failed_draw, inner.failed_draw_actions)
+    }
+
+    pub fn get_attempted_reccheck(&self) -> usize {
+        self.inner.borrow().attempted_recursion_checks
+    }
+
+    pub fn get_failed_reccheck(&self) -> usize {
+        self.inner.borrow().failed_recursion_checks
     }
 }

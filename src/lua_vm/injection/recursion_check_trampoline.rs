@@ -3,18 +3,25 @@
 use mlua::{Lua, Table};
 
 use crate::{
-    lua_vm::injection::{PostloadPatcher, TrampolinePatcher},
-    utils::table::utils::NilToString,
+    lua_vm::{injection::{PostloadPatcher, TrampolinePatcher}, tracker::{self, Tracker}}, utils::table::utils::NilToString,
 };
 
-pub struct RecursionCheckTrampoline;
+pub struct RecursionCheckTrampoline {
+    tracker: Tracker
+}
 
 impl RecursionCheckTrampoline {
-    pub fn new() -> Self {
-        Self
+    pub fn new(tracker: &Tracker) -> Self {
+        Self {
+            tracker: tracker.clone()
+        }
     }
 
-    fn check_recursion(lua: &Lua, (data, rec): (Option<Table>, Option<i64>)) -> mlua::Result<i64> {
+    fn check_recursion(
+        tracker: &Tracker,
+        lua: &Lua,
+        (data, rec): (Option<Table>, Option<i64>)
+    ) -> mlua::Result<i64> {
         let (id, iid) = match data.as_ref() {
             Some(data) => (
                 data.get::<String>("id")?,
@@ -31,6 +38,7 @@ impl RecursionCheckTrampoline {
         let ret = old_func.call::<i64>((data, rec))?;
 
         if ret < 0 {
+            tracker.get_draw_statistics_tracker().reccheck(true);
             log::info!(
                 "Trace: recursion check for {} (iid={}, rec={}) failed.",
                 id,
@@ -38,6 +46,7 @@ impl RecursionCheckTrampoline {
                 rec.unwrap_or(0)
             );
         } else {
+            tracker.get_draw_statistics_tracker().reccheck(false);
             log::info!(
                 "Trace: recursion check for {} (iid={}, rec={}) succeeded.",
                 id,
@@ -59,7 +68,13 @@ impl TrampolinePatcher for RecursionCheckTrampoline {
 
 impl PostloadPatcher for RecursionCheckTrampoline {
     fn patch(&self, lua: &mlua::prelude::Lua) -> Result<(), anyhow::Error> {
-        Self::generate_trampoline(lua, "check_recursion", Self::check_recursion)?;
+        let tracker_moved = self.tracker.clone();
+        let check_recursion = lua.create_function(
+            move |lua: &Lua, (data, rec): (Option<Table>, Option<i64>)| {
+                Self::check_recursion(&tracker_moved, lua, (data, rec))
+            }
+        )?;
+        Self::set_trampoline(lua, "check_recursion", check_recursion)?;
         Ok(())
     }
 }

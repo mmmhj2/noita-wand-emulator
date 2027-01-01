@@ -76,7 +76,7 @@ pub fn apply_patches_postload(
         deck_trampoline_patcher.patch(lua)?;
 
         let recursion_check_trampoline_patcher =
-            recursion_check_trampoline::RecursionCheckTrampoline::new();
+            recursion_check_trampoline::RecursionCheckTrampoline::new(tracker);
         recursion_check_trampoline_patcher.patch(lua)?;
     }
 
