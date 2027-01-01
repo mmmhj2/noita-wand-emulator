@@ -90,6 +90,26 @@ Expected runtime failures emit logs to stderr and exit with code `1`.
 
 Invalid CLI usage exits with code `2`.
 
+### Blacklisted spells
+
+The following spells are blacklisted due to complexity of emulation. Invoking
+them will not fail but produce a warning and possibly crash the emulator.
+
+- Cessation (`CESSATION`);
+- Zeta (`ZETA`);
+- The End of Everything (`ALL_SPELLS`);
+- Kolmisilmän Koipi's random spells:
+  - Random Spell (`RANDOM_SPELL`);
+  - Random Projectile Spell (`RANDOM_PROJECTILE`);
+  - Random Modifier Spell (`RANDOM_MODIFIER`);
+  - Random Static Projectile Spell (`RANDOM_STATIC_PROJECTILE`);
+  - other random spells are not blacklisted but are discouraged due to the deterministic nature of the emulator.
+- Requirement - Enemies (`IF_ENEMY`);
+- Requirement - Projectile Spells (`IF_PROJECTILE`);
+- Requirement - Every Other (`IF_HALF`);
+- Omega Black Hole (`BLACK_HOLE_GIGA`);
+- Omega White Hole (`WHITE_HOLE_GIGA`);
+
 ### Batch mode
 
 To evaluate many wands in one process, invoke

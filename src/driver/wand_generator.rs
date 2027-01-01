@@ -3,10 +3,23 @@
 use std::{borrow::Cow, cell::OnceCell};
 use mlua::Lua;
 
-const BLACKLISTED_SPELLS: [&'static str; 3] = [
-    "ZETA",
+const BLACKLISTED_SPELLS: [&'static str; 12] = [
     "CESSATION",
-    "ALL_SPELLS"
+    // --- These spells are too unreliable to be emulated
+    "ZETA",
+    "ALL_SPELLS",
+    "RANDOM_MODIFIER",
+    "RANDOM_PROJECTILE",
+    "RANDOM_SPELL",
+    "RANDOM_STATIC_PROJECTILE",
+    // --- TODO: Emulate these two spells with global patcher configuration.
+    "IF_ENEMY",
+    "IF_PROJECTILE",
+    "IF_HALF",
+    // --- TODO: These two spells uses a check to limit concurrent projectile entities.
+    //           Maybe we can also emulate this behavior.
+    "BLACK_HOLE_GIGA",
+    "WHITE_HOLE_GIGA"
 ];
 
 pub struct Spell {
