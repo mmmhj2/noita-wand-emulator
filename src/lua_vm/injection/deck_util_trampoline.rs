@@ -2,9 +2,11 @@
 
 use mlua::{Function, Lua, MultiValue};
 
-use crate::lua_vm::injection::{PostloadPatcher, TrampolinePatcher};
+use crate::lua_vm::{injection::{PostloadPatcher, TrampolinePatcher}, tracker::Tracker};
 
-pub struct DeckUtilTrampoline;
+pub struct DeckUtilTrampoline {
+    tracker: Tracker
+}
 
 impl TrampolinePatcher for DeckUtilTrampoline {
     fn trampolined_name(orig: &str) -> String {
@@ -15,8 +17,10 @@ impl TrampolinePatcher for DeckUtilTrampoline {
 }
 
 impl DeckUtilTrampoline {
-    pub fn new() -> Self {
-        Self
+    pub fn new(tracker: &Tracker) -> Self {
+        Self {
+            tracker: tracker.clone()
+        }
     }
 
     fn order_deck(lua: &Lua, _: ()) -> mlua::Result<()> {
@@ -64,6 +68,7 @@ impl DeckUtilTrampoline {
     }
 
     fn draw_actions(
+        tracker: &Tracker,
         lua: &Lua,
         (how_many, instant_reload_if_empty): (i64, bool),
     ) -> mlua::Result<()> {
@@ -71,6 +76,12 @@ impl DeckUtilTrampoline {
             .globals()
             .get::<bool>("dont_draw_actions")
             .expect("dont_draw_actions should exist");
+
+        if dont_draw_actions {
+            tracker.get_draw_statistics_tracker().draw_failed(how_many as usize);
+        } else {
+            tracker.get_draw_statistics_tracker().draw_succeeded(how_many as usize);
+        }
 
         log::info!(
             "called draw_actions (how_many={}, instant_reload_if_empty={}), dont_draw_actions={}",
@@ -90,7 +101,14 @@ impl PostloadPatcher for DeckUtilTrampoline {
         Self::generate_trampoline(lua, "order_deck", Self::order_deck)?;
         Self::generate_trampoline(lua, "play_action", Self::play_action)?;
         Self::generate_trampoline(lua, "draw_action", Self::draw_action)?;
-        Self::generate_trampoline(lua, "draw_actions", Self::draw_actions)?;
+
+        let tracker_moved = self.tracker.clone();
+        let draw_actions = lua.create_function(
+            move |lua: &Lua, (how_many, instant_reload_if_empty): (i64, bool)| {
+                Self::draw_actions(&tracker_moved, lua, (how_many, instant_reload_if_empty))
+            }
+        )?;
+        Self::set_trampoline(lua, "draw_actions", draw_actions)?;
 
         Ok(())
     }

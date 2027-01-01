@@ -29,6 +29,13 @@ pub fn run_single_shot(cli: &Cli) -> anyhow::Result<String> {
     ));
     report.push_str(&format!("Projectile spawns: {projectile_spawn_count}\n"));
 
+    let attempted =  tracker.get_draw_statistics_tracker().get_attempted_draws();
+    let failed = tracker.get_draw_statistics_tracker().get_failed_draws();
+    report.push_str(&format!(
+        "Attempted draws: {} ({} actions), {} ({} actions) of which failed.\n",
+        attempted.0, attempted.1, failed.0, failed.1
+    ));
+
     if cli.trace_actions {
         report.push_str("\nAction call tree:\n");
         report.push_str(&render_tree(&action_tree));

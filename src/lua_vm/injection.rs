@@ -1,6 +1,6 @@
 //! Manages code that should be injected into the lua
 
-use mlua::{Lua, Table};
+use mlua::{Function, Lua, Table};
 
 use crate::lua_vm::tracker::Tracker;
 
@@ -72,7 +72,7 @@ pub fn apply_patches_postload(
 
     #[cfg(not(feature = "thin"))]
     {
-        let deck_trampoline_patcher = deck_util_trampoline::DeckUtilTrampoline::new();
+        let deck_trampoline_patcher = deck_util_trampoline::DeckUtilTrampoline::new(tracker);
         deck_trampoline_patcher.patch(lua)?;
 
         let recursion_check_trampoline_patcher =
@@ -93,10 +93,14 @@ pub trait TrampolinePatcher {
         A: mlua::FromLuaMulti,
         R: mlua::IntoLuaMulti,
     {
+        let new_func = lua.create_function(interceptor)?;
+        Self::set_trampoline(lua, name, new_func)
+    }
+
+    fn set_trampoline(lua: &Lua, name: &str, trampolined: Function) -> mlua::Result<()> {
         let globals = lua.globals();
         let old_func = globals.get::<mlua::Function>(name)?;
-        let new_func = lua.create_function(interceptor)?;
         globals.set(Self::trampolined_name(name), old_func)?;
-        globals.set(name, new_func)
+        globals.set(name, trampolined)
     }
 }
