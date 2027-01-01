@@ -138,6 +138,8 @@ impl NominalDamage {
         );
 
         for dtype in DamageTypes::iter() {
+            if dtype == DamageTypes::Explosion { continue; }
+            
             let dmg = nominal_damage.get_damage(dtype);
             if dmg < 0.0 {
                 log::info!(
