@@ -24,64 +24,28 @@ impl RecursionCheckTrampoline {
             None => ("<nil>".to_string(), "<nil>".to_string()),
         };
 
-        #[cfg(not(feature = "thic"))]
-        {
-            use mlua::Function;
-            let old_func = lua
-                .globals()
-                .get::<Function>(Self::trampolined_name("check_recursion"))?;
-            let ret = old_func.call::<i64>((data, rec))?;
+        use mlua::Function;
+        let old_func = lua
+            .globals()
+            .get::<Function>(Self::trampolined_name("check_recursion"))?;
+        let ret = old_func.call::<i64>((data, rec))?;
 
-            if ret < 0 {
-                log::info!(
-                    "Trace: recursion check for {} (iid={}, rec={}) failed.",
-                    id,
-                    iid,
-                    rec.unwrap_or(0)
-                );
-            } else {
-                log::info!(
-                    "Trace: recursion check for {} (iid={}, rec={}) succeeded.",
-                    id,
-                    iid,
-                    rec.unwrap_or(0)
-                );
-            }
-            Ok(ret)
+        if ret < 0 {
+            log::info!(
+                "Trace: recursion check for {} (iid={}, rec={}) failed.",
+                id,
+                iid,
+                rec.unwrap_or(0)
+            );
+        } else {
+            log::info!(
+                "Trace: recursion check for {} (iid={}, rec={}) succeeded.",
+                id,
+                iid,
+                rec.unwrap_or(0)
+            );
         }
-
-        #[cfg(feature = "thic")]
-        {
-            let rec = rec.unwrap_or(0);
-            let recursive = data.map_or(false, |t| t.get::<bool>("recursive").unwrap_or(false));
-
-            if recursive {
-                if rec >= lua.globals().get::<i64>("recursion_limit")? {
-                    log::info!(
-                        "Trace: recursion check for {} (iid={}, rec={}) failed.",
-                        id,
-                        iid,
-                        rec
-                    );
-                    Ok(-1)
-                } else {
-                    log::info!(
-                        "Trace: recursion check for {} (iid={}, rec={}) succeeded.",
-                        id,
-                        iid,
-                        rec
-                    );
-                    Ok(rec + 1)
-                }
-            } else {
-                log::info!(
-                    "Trace: recursion check for {} ({}) skipped due to not being recursive",
-                    id,
-                    iid
-                );
-                Ok(rec)
-            }
-        }
+        Ok(ret)
     }
 }
 

@@ -19,7 +19,3 @@ default = []
 # Enables only Rust hooks that are strictly necessary.
 # Produces minimal tracing information. Overrides thic.
 thin = []
-
-# Enables Rust reimplementation of some Lua functions.
-# Produces more tracing information, at the possible cost of consistency.
-thic = []
