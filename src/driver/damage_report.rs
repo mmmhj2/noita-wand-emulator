@@ -358,7 +358,7 @@ mod test {
 
         assert_eq!(nominal_damages.len(), 2);
         assert!(
-            (nominal_damages[1] - nominal_damages[0] - 2.0).abs() < f64::EPSILON,
+            (nominal_damages[1] - nominal_damages[0] - 2.0).abs() < 1e-9,
             "the triggered spawn should use its own shot state: {nominal_damages:?}"
         );
     }

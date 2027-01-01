@@ -41,7 +41,7 @@ pub fn run_single_shot(cli: &Cli) -> anyhow::Result<String> {
         tracker.get_draw_statistics_tracker().get_failed_reccheck()
     );
     report.push_str(&format!(
-        "Attempted recursion checks: {}, {} of which failed",
+        "Attempted recursion checks: {}, {} of which failed\n",
         reccheck.0, reccheck.1
     ));
 

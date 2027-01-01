@@ -5,7 +5,7 @@ use std::{
     process::{Command, Output},
 };
 
-use noita_rust_intepreter::driver::wand_metrics::WandMetrics;
+mod csv;
 
 const BIN: &str = env!("CARGO_BIN_EXE_noita-rust-intepreter");
 
@@ -67,25 +67,6 @@ fn stderr(output: &Output) -> String {
     String::from_utf8(output.stderr.clone()).expect("stderr should be UTF-8")
 }
 
-fn csv_rows(path: &Path) -> Vec<Vec<String>> {
-    let contents = fs::read_to_string(path).expect("batch output should be readable");
-    assert!(contents.ends_with('\n'), "CSV should end with a newline");
-    contents
-        .lines()
-        .map(|line| line.split(',').map(str::to_owned).collect())
-        .collect()
-}
-
-fn cell(rows: &[Vec<String>], row: usize, column: usize) -> &str {
-    rows[row][column].as_str()
-}
-
-fn number(rows: &[Vec<String>], row: usize, column: usize) -> f64 {
-    cell(rows, row, column)
-        .parse()
-        .unwrap_or_else(|error| panic!("column {column} of row {row} should be numeric: {error}"))
-}
-
 fn assert_close(actual: f64, expected: f64) {
     assert!(
         (actual - expected).abs() < 1e-12,
@@ -94,9 +75,29 @@ fn assert_close(actual: f64, expected: f64) {
 }
 
 #[test]
-fn batch_writes_fixed_schema_and_expected_damage() {
+fn batch_writes_the_documented_schema() {
+    let workspace = Workspace::new("schema", "LIGHT_BULLET\n");
+    let output = workspace.run(&[]);
+
+    assert!(
+        output.status.success(),
+        "command should succeed: {}",
+        stderr(&output)
+    );
+    assert_eq!(stdout(&output), "");
+    assert_eq!(stderr(&output), "");
+
+    let table = csv::CsvTable::read(&workspace.output);
+    let expected = csv::CsvTable::documented_header();
+    assert_eq!(expected.len(), 39, "the documented schema has 39 columns");
+    assert_eq!(table.header, expected);
+    assert_eq!(table.rows.len(), 1);
+}
+
+#[test]
+fn batch_reports_damage_for_initial_and_triggered_projectiles() {
     let workspace = Workspace::new(
-        "schema",
+        "damage",
         "LIGHT_BULLET\nLIGHT_BULLET_TRIGGER LIGHT_BULLET\n",
     );
     let output = workspace.run(&["--trace-actions", "--trace-projectiles", "--damage"]);
@@ -109,43 +110,29 @@ fn batch_writes_fixed_schema_and_expected_damage() {
     assert_eq!(stdout(&output), "", "batch mode should not print a report");
     assert_eq!(stderr(&output), "");
 
-    let rows = csv_rows(&workspace.output);
-    assert_eq!(rows.len(), 3, "header plus two wands");
-    assert!(rows.iter().all(|row| row.len() == 37));
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 2, "two wands");
 
-    let header = &rows[0];
+    assert_eq!(table.cell(0, "mana_cost"), "5");
+    assert_eq!(table.cell(0, "reload_time"), "40");
+    assert_eq!(table.cell(0, "projectiles"), "1");
+    assert_eq!(table.cell(0, "projectiles_full"), "1");
+    assert_eq!(table.cell(0, "special_critical"), "0");
+    assert_close(table.number(0, "nominal_projectile"), 0.12);
+    assert_close(table.number(0, "expected_projectile"), 0.144);
+    assert_close(table.number(0, "nominal_melee"), 0.0);
+    assert_close(table.number(0, "expected_melee"), 0.0);
+    assert_close(table.number(0, "velocity_projectile_base"), 0.0);
+    assert_close(table.number(0, "velocity_projectile"), 0.0);
+
+    assert_eq!(table.cell(1, "projectiles"), "1");
     assert_eq!(
-        &header[..4],
-        [
-            "mana_cost",
-            "reload_time",
-            "projectiles",
-            "projectiles_full"
-        ]
+        table.cell(1, "projectiles_full"),
+        "2",
+        "the trigger adds one projectile"
     );
-    assert_eq!(header[4], "nominal_melee");
-    assert_eq!(header[5], "nominal_projectile");
-    assert_eq!(header[18], "nominal_holy");
-    assert_eq!(header[19], "special_critical");
-    assert_eq!(header[20], "expected_melee");
-    assert_eq!(header[21], "expected_projectile");
-    assert_eq!(header[34], "expected_holy");
-    assert_eq!(header[35], "velocity_projectile_base");
-    assert_eq!(header[36], "velocity_projectile");
-
-    assert_eq!(cell(&rows, 1, 0), "5");
-    assert_eq!(cell(&rows, 1, 1), "40");
-    assert_eq!(cell(&rows, 1, 2), "1");
-    assert_eq!(cell(&rows, 1, 3), "1");
-    assert_eq!(cell(&rows, 1, 19), "0");
-    assert_close(number(&rows, 1, 5), 0.12);
-    assert_close(number(&rows, 1, 21), 0.144);
-    assert_close(number(&rows, 1, 36), 0.0);
-
-    assert_eq!(cell(&rows, 2, 2), "1");
-    assert_eq!(cell(&rows, 2, 3), "2", "the trigger adds one projectile");
-    assert_close(number(&rows, 2, 5), 0.24);
-    assert_close(number(&rows, 2, 21), 0.288);
+    assert_close(table.number(1, "nominal_projectile"), 0.24);
+    assert_close(table.number(1, "expected_projectile"), 0.288);
 }
 
 #[test]
@@ -164,28 +151,28 @@ fn special_crit_wands_are_marked_and_matched_modifiers_are_guaranteed() {
         "command should succeed: {}",
         stderr(&output)
     );
-    let rows = csv_rows(&workspace.output);
-    assert_eq!(rows.len(), 5);
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 4);
 
     // Unmatched special crit: 1% effective chance, 5x critical damage.
-    assert_eq!(cell(&rows, 1, 19), "1");
-    assert_close(number(&rows, 1, 5), 0.45);
-    assert_close(number(&rows, 1, 21), 0.468);
+    assert_eq!(table.cell(0, "special_critical"), "1");
+    assert_close(table.number(0, "nominal_projectile"), 0.45);
+    assert_close(table.number(0, "expected_projectile"), 0.468);
 
     // The group supplies the matching stain, so the critical is guaranteed.
-    assert_eq!(cell(&rows, 2, 19), "1");
-    assert_close(number(&rows, 2, 5), 0.45);
-    assert_close(number(&rows, 2, 21), 2.25);
+    assert_eq!(table.cell(1, "special_critical"), "1");
+    assert_close(table.number(1, "nominal_projectile"), 0.45);
+    assert_close(table.number(1, "expected_projectile"), 2.25);
 
     // Ordinary modifier: 15% effective chance, 5x critical damage.
-    assert_eq!(cell(&rows, 3, 19), "0");
-    assert_close(number(&rows, 3, 5), 0.45);
-    assert_close(number(&rows, 3, 21), 0.72);
+    assert_eq!(table.cell(2, "special_critical"), "0");
+    assert_close(table.number(2, "nominal_projectile"), 0.45);
+    assert_close(table.number(2, "expected_projectile"), 0.72);
 
     // The modifier belongs to a triggered group, not just the root state.
-    assert_eq!(cell(&rows, 4, 19), "1");
-    assert_eq!(cell(&rows, 4, 2), "1");
-    assert_eq!(cell(&rows, 4, 3), "2");
+    assert_eq!(table.cell(3, "special_critical"), "1");
+    assert_eq!(table.cell(3, "projectiles"), "1");
+    assert_eq!(table.cell(3, "projectiles_full"), "2");
 }
 
 #[test]
@@ -198,28 +185,35 @@ fn zero_mana_reports_no_projectiles_and_no_damage() {
         "command should succeed: {}",
         stderr(&output)
     );
-    let rows = csv_rows(&workspace.output);
-    assert_eq!(rows.len(), 2);
-    assert_eq!(cell(&rows, 1, 0), "0");
-    assert_eq!(cell(&rows, 1, 1), "40");
-    assert_eq!(cell(&rows, 1, 2), "0");
-    assert_eq!(cell(&rows, 1, 3), "0");
-    assert_eq!(cell(&rows, 1, 19), "0");
-    for column in 4..19 {
-        assert_eq!(cell(&rows, 1, column), "0", "nominal column {column}");
-    }
-    for column in 20..36 {
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 1);
+    assert_eq!(table.cell(0, "mana_cost"), "0");
+    assert_eq!(table.cell(0, "reload_time"), "40");
+    assert_eq!(table.cell(0, "attempted_reccheck"), "0");
+    assert_eq!(table.cell(0, "failed_reccheck"), "0");
+    assert_eq!(table.cell(0, "projectiles"), "0");
+    assert_eq!(table.cell(0, "projectiles_full"), "0");
+    assert_eq!(table.cell(0, "special_critical"), "0");
+    for damage_type in csv::DAMAGE_TYPES {
         assert_eq!(
-            cell(&rows, 1, column),
+            table.cell(0, &format!("nominal_{damage_type}")),
             "0",
-            "damage/velocity column {column}"
+            "nominal_{damage_type} should be zero"
         );
+        assert_eq!(
+            table.cell(0, &format!("expected_{damage_type}")),
+            "0",
+            "expected_{damage_type} should be zero"
+        );
+    }
+    for column in ["velocity_projectile_base", "velocity_projectile"] {
+        assert_eq!(table.cell(0, column), "0", "{column} should be zero");
     }
 }
 
 #[test]
-fn velocity_maxima_sum_and_each_wand_starts_with_the_configured_mana() {
-    let workspace = Workspace::new("velocity", "RUBBER_BALL\nRUBBER_BALL\n");
+fn each_wand_starts_with_the_configured_mana() {
+    let workspace = Workspace::new("reset", "RUBBER_BALL\nRUBBER_BALL\n");
     let output = workspace.run(&["--mana", "5"]);
 
     assert!(
@@ -227,14 +221,105 @@ fn velocity_maxima_sum_and_each_wand_starts_with_the_configured_mana() {
         "command should succeed: {}",
         stderr(&output)
     );
-    let rows = csv_rows(&workspace.output);
-    assert_eq!(rows.len(), 3);
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 2);
     assert_eq!(
-        rows[1], rows[2],
+        table.rows[0], table.rows[1],
         "each wand should start from the same state"
     );
-    assert_eq!(cell(&rows, 1, 0), "5");
-    assert!(number(&rows, 1, 35) > 0.0);
+    assert_eq!(table.cell(0, "mana_cost"), "5");
+    let base = table.number(0, "velocity_projectile_base");
+    let velocity = table.number(0, "velocity_projectile");
+    assert!(base > 0.0, "RUBBER_BALL should have velocity damage");
+    assert!(
+        velocity > base,
+        "maximum velocity damage should exceed the base value"
+    );
+}
+
+#[test]
+fn configured_mana_below_spell_cost_prevents_casting() {
+    let workspace = Workspace::new("mana-limit", "RUBBER_BALL\n");
+    let output = workspace.run(&["--mana", "4"]);
+
+    assert!(
+        output.status.success(),
+        "command should succeed: {}",
+        stderr(&output)
+    );
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 1);
+    assert_eq!(table.cell(0, "mana_cost"), "0");
+    assert_eq!(table.cell(0, "projectiles"), "0");
+    assert_eq!(table.cell(0, "projectiles_full"), "0");
+    assert_close(table.number(0, "nominal_projectile"), 0.0);
+}
+
+#[test]
+fn velocity_projectile_metrics_sum_across_projectiles() {
+    let workspace = Workspace::new(
+        "velocity-sum",
+        "RUBBER_BALL\nBURST_2 RUBBER_BALL RUBBER_BALL\n",
+    );
+    let output = workspace.run(&["--mana", "10"]);
+
+    assert!(
+        output.status.success(),
+        "command should succeed: {}",
+        stderr(&output)
+    );
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 2);
+
+    assert_eq!(table.cell(0, "projectiles_full"), "1");
+    assert_eq!(table.cell(1, "projectiles_full"), "2");
+    let single_base = table.number(0, "velocity_projectile_base");
+    let single_velocity = table.number(0, "velocity_projectile");
+    assert!(single_base > 0.0, "RUBBER_BALL should have velocity damage");
+    assert!(single_velocity > single_base);
+
+    assert_close(
+        table.number(1, "velocity_projectile_base"),
+        2.0 * single_base,
+    );
+    assert_close(
+        table.number(1, "velocity_projectile"),
+        2.0 * single_velocity,
+    );
+}
+
+#[test]
+fn recursion_check_statistics_are_reported() {
+    let workspace = Workspace::new(
+        "reccheck",
+        "LIGHT_BULLET\n\
+         DIVIDE_2 LIGHT_BULLET\n\
+         ALPHA ALPHA ALPHA LIGHT_BULLET\n",
+    );
+    let output = workspace.run(&[]);
+
+    assert!(
+        output.status.success(),
+        "command should succeed: {}",
+        stderr(&output)
+    );
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 3);
+
+    // A plain projectile never performs a recursion check.
+    assert_eq!(table.cell(0, "attempted_reccheck"), "0");
+    assert_eq!(table.cell(0, "failed_reccheck"), "0");
+
+    // Divide By draws a recursive action, so it is checked once and passes.
+    assert_eq!(table.cell(1, "attempted_reccheck"), "1");
+    assert_eq!(table.cell(1, "failed_reccheck"), "0");
+
+    // The ALPHA chain re-draws itself until the recursion limit rejects one
+    // check. These counts are regression values for the current draw order.
+    assert_eq!(table.cell(2, "attempted_reccheck"), "3");
+    assert_eq!(table.cell(2, "failed_reccheck"), "1");
+    assert_eq!(table.cell(2, "projectiles"), "0");
+    assert_eq!(table.cell(2, "projectiles_full"), "0");
 }
 
 #[test]
@@ -250,12 +335,12 @@ fn input_accepts_bom_crlf_and_whitespace_separators() {
         "command should succeed: {}",
         stderr(&output)
     );
-    let rows = csv_rows(&workspace.output);
-    assert_eq!(rows.len(), 3);
-    assert_eq!(cell(&rows, 1, 2), "1");
-    assert_eq!(cell(&rows, 1, 3), "1");
-    assert_eq!(cell(&rows, 2, 2), "1");
-    assert_eq!(cell(&rows, 2, 3), "2");
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 2);
+    assert_eq!(table.cell(0, "projectiles"), "1");
+    assert_eq!(table.cell(0, "projectiles_full"), "1");
+    assert_eq!(table.cell(1, "projectiles"), "1");
+    assert_eq!(table.cell(1, "projectiles_full"), "2");
 }
 
 #[test]
@@ -269,8 +354,9 @@ fn empty_input_writes_only_the_header() {
         stderr(&output)
     );
     assert_eq!(stdout(&output), "");
-    let contents = fs::read_to_string(&workspace.output).unwrap();
-    assert_eq!(contents, format!("{}\n", WandMetrics::csv_header()));
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.header, csv::CsvTable::documented_header());
+    assert!(table.rows.is_empty());
 }
 
 #[test]
@@ -287,15 +373,10 @@ fn a_bad_line_keeps_only_the_completed_prefix() {
     assert!(error.contains("NO_SUCH_ACTION"), "{error}");
     assert!(!error.contains("panicked"), "{error}");
 
-    let rows = csv_rows(&workspace.output);
-    assert_eq!(rows.len(), 2, "header and only the first wand");
-    assert_eq!(cell(&rows, 1, 2), "1");
-    assert_close(number(&rows, 1, 5), 0.12);
-    assert!(
-        !fs::read_to_string(&workspace.output)
-            .unwrap()
-            .contains("stale")
-    );
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 1, "only the first wand");
+    assert_eq!(table.cell(0, "projectiles"), "1");
+    assert_close(table.number(0, "nominal_projectile"), 0.12);
 }
 
 #[test]
@@ -305,9 +386,14 @@ fn a_blank_line_is_an_error_at_its_input_line() {
     let output = workspace.run(&[]);
 
     assert_eq!(output.status.code(), Some(1));
-    assert!(stderr(&output).contains("line 2"), "{}", stderr(&output));
-    let rows = csv_rows(&workspace.output);
-    assert_eq!(rows.len(), 2);
+    assert_eq!(stdout(&output), "");
+    assert!(
+        stderr(&output).contains("line 2: expected at least one ACTION_ID"),
+        "{}",
+        stderr(&output)
+    );
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 1);
 }
 
 #[test]

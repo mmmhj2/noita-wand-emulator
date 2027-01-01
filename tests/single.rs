@@ -21,6 +21,32 @@ fn stderr(output: &Output) -> String {
     String::from_utf8(output.stderr.clone()).expect("stderr should be UTF-8")
 }
 
+fn assert_summary_section_is_terminated(report: &str) {
+    let lines: Vec<&str> = report.lines().collect();
+    let draws = lines
+        .iter()
+        .position(|line| line.starts_with("Attempted draws: "))
+        .unwrap_or_else(|| panic!("report should include draw statistics: {report}"));
+    let reccheck = lines
+        .iter()
+        .position(|line| line.starts_with("Attempted recursion checks: "))
+        .unwrap_or_else(|| panic!("report should include recursion-check statistics: {report}"));
+    assert_eq!(
+        draws + 1,
+        reccheck,
+        "draw statistics should immediately precede recursion-check statistics: {report}"
+    );
+    assert!(
+        lines[reccheck].ends_with(" of which failed"),
+        "unexpected recursion-check statistics line: {report}"
+    );
+    assert_eq!(
+        lines.get(reccheck + 1).copied(),
+        Some(""),
+        "statistics should be followed by a blank line: {report}"
+    );
+}
+
 #[test]
 fn zero_mana_reports_empty_action_tree_and_no_damage_targets() {
     let output = run_args(&[
@@ -44,9 +70,10 @@ fn zero_mana_reports_empty_action_tree_and_no_damage_targets() {
         report.starts_with("Starting mana: 0\nMana cost: 0\nProjectile spawns: 0\n"),
         "{report}"
     );
+    assert_summary_section_is_terminated(&report);
     assert!(
-        report.contains("\nAction call tree:\n(empty)\n"),
-        "{report}"
+        report.contains("of which failed\n\nAction call tree:\n(empty)\n"),
+        "statistics should be followed by a blank line and the empty action tree: {report}"
     );
     assert!(
         report.contains("\nProjectile call tree:\nProjectileStateGroup(Initial)\n"),
@@ -58,6 +85,30 @@ fn zero_mana_reports_empty_action_tree_and_no_damage_targets() {
             "\nDamage (all recorded projectile-state groups):\nInitial\n\t(no projectile spawns)\n"
         ),
         "{report}"
+    );
+    assert!(
+        output.stderr.is_empty(),
+        "stderr should be empty: {}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn summary_report_lists_statistics_and_ends_with_a_newline() {
+    let output = run_args(&["--log-level", "off", "LIGHT_BULLET"]);
+
+    assert!(
+        output.status.success(),
+        "command should succeed, stderr: {}",
+        stderr(&output)
+    );
+    assert_eq!(
+        stdout(&output),
+        "Starting mana: 99999\n\
+         Mana cost: 5\n\
+         Projectile spawns: 1\n\
+         Attempted draws: 1 (1 actions), 0 (0 actions) of which failed.\n\
+         Attempted recursion checks: 0, 0 of which failed\n"
     );
     assert!(
         output.stderr.is_empty(),
@@ -88,7 +139,11 @@ fn full_report_contains_traces_and_damage() {
 
     let report = stdout(&output);
     assert!(report.starts_with("Starting mana: 99999\n"), "{report}");
-    assert!(report.contains("\n\nAction call tree:\n"), "{report}");
+    assert_summary_section_is_terminated(&report);
+    assert!(
+        report.contains("of which failed\n\nAction call tree:\n"),
+        "statistics should be followed by a blank line and the action tree: {report}"
+    );
     assert!(
         report.contains("ActionStackFrame { id: \"DIVIDE_4\""),
         "action trace should include the first card: {report}"
@@ -96,9 +151,7 @@ fn full_report_contains_traces_and_damage() {
     assert!(report.contains("\n\nProjectile call tree:\n"), "{report}");
     assert!(report.contains("ProjectileStateGroup(Initial)"), "{report}");
     assert!(
-        report.contains(
-            "ProjectileSpawn(\"data/entities/projectiles/deck/light_bullet.xml\")"
-        ),
+        report.contains("ProjectileSpawn(\"data/entities/projectiles/deck/light_bullet.xml\")"),
         "projectile trace should include spawned light bullets: {report}"
     );
     assert!(
@@ -110,20 +163,23 @@ fn full_report_contains_traces_and_damage() {
         "{report}"
     );
     assert!(
-        report.contains("\t\tNominalDamage: NominalDamage {"),
+        report.contains("NominalDamage: NominalDamage {"),
         "{report}"
     );
+    assert!(report.contains("CriticalDamage: Independent("), "{report}");
     assert!(
-        report.contains("\t\tCriticalDamage: Independent("),
+        report.contains("MaximalVelocityDamage: NotApplicable"),
         "{report}"
     );
+    let projectile_spawns = report.matches("ProjectileSpawn(").count();
     assert!(
-        report.contains("\t\tMaximalVelocityDamage: NotApplicable"),
-        "{report}"
+        projectile_spawns > 1,
+        "the trace should list the spawned projectiles: {report}"
     );
-    assert!(
-        report.matches("\t\tNominalDamage: NominalDamage {").count() > 1,
-        "damage should be reported for each recorded projectile spawn: {report}"
+    assert_eq!(
+        report.matches("NominalDamage: NominalDamage {").count(),
+        projectile_spawns,
+        "damage should be reported for every recorded projectile spawn: {report}"
     );
     assert!(
         output.stderr.is_empty(),
