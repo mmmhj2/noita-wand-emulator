@@ -20,7 +20,7 @@
 //! TODO: Cessation has `find_the_wand_held` function call, which in turn calls
 //! `EntityGetAllChildren`, do we need to actually implement this?
 
-use std::sync::Arc;
+use std::rc::Rc;
 
 use mlua::{Function, Lua, MultiValue, Table};
 
@@ -208,13 +208,13 @@ impl EmulatedEcsInner {
 }
 
 pub struct EmulatedEcsHooks {
-    inner: Arc<EmulatedEcsInner>,
+    inner: Rc<EmulatedEcsInner>,
     funcs: Vec<(&'static str, Function)>,
 }
 
 impl EmulatedEcsHooks {
     pub fn try_new(lua: &Lua, config: &EcsEmulationConfig) -> Result<Self, anyhow::Error> {
-        let inner: Arc<EmulatedEcsInner> = EmulatedEcsInner::new(config).into();
+        let inner: Rc<_> = EmulatedEcsInner::new(config).into();
 
         let inner_moved = inner.clone();
         let component_get_value_2 = move |lua: &Lua, (cid, name): (ComponentId, String)| {

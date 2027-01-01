@@ -1,6 +1,6 @@
 //! Tracker and logger for Lua global states such as the stack frame.
 
-use std::sync::Arc;
+use std::rc::Rc;
 
 use crate::lua_vm::tracker::{
     stack_tracker::ActionStackTracker, stack_tracker::ProjectileStackTracker,
@@ -16,7 +16,7 @@ struct TrackerImpl {
 
 #[derive(Debug, Clone)]
 pub struct Tracker {
-    inner: Arc<TrackerImpl>,
+    inner: Rc<TrackerImpl>,
 }
 
 impl Tracker {
