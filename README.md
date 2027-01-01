@@ -138,13 +138,16 @@ whitespace-only lines are rejected.
 
 #### Output
 
-`OUTPUT` is overwritten with a UTF-8 CSV file. It has a header and 36 columns,
+`OUTPUT` is overwritten with a UTF-8 CSV file. It has a header and 39 columns,
 in this order:
 
 ```text
-mana_cost,reload_time,projectiles,projectiles_full,
-nominal_<type> (15 columns),special_critical,expected_<type> (15 columns),
-velocity_projectile
+mana_cost, reload_time,
+attempted_reccheck, failed_reccheck,
+projectiles, projectiles_full,
+nominal_<type> (15 columns),
+special_critical,expected_<type> (15 columns),
+velocity_projectile_base, velocity_projectile
 ```
 
 The 15 `<type>` columns use the names, in order:
@@ -156,6 +159,9 @@ and `holy`. Every type column is always present, including zero-valued ones.
 - `reload_time` is the signed integer `reload_time` of the root shot state:
   the first projectile state in the initial group. It is not clamped. If no
   shot state was recorded, it is `0`.
+- `attempted_reccheck` and `failed_reccheck` identify recursion check statistics
+  of the wand. High percentage of failed recursion check generally means wasted
+  recursive spells.
 - `projectiles` counts spawn events directly in the initial shot group.
   `projectiles_full` counts all spawn events reached from that group,
   including those in nested trigger groups. Events, not distinct spell types,

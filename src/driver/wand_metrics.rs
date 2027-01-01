@@ -24,6 +24,8 @@ use crate::{
 pub struct WandMetrics {
     mana_cost: f64,
     reload_time: i64,
+    attempted_reccheck: usize,
+    failed_reccheck: usize,
     projectiles: usize,
     projectiles_full: usize,
     nominal: [f64; DamageTypes::COUNT],
@@ -193,9 +195,14 @@ impl WandMetrics {
             )?;
         }
 
+        let attempted_reccheck = tracker.get_draw_statistics_tracker().get_attempted_reccheck();
+        let failed_reccheck = tracker.get_draw_statistics_tracker().get_failed_reccheck();
+
         Ok(Self {
             mana_cost,
             reload_time: reload_time.unwrap_or(0),
+            attempted_reccheck,
+            failed_reccheck,
             projectiles,
             projectiles_full,
             nominal,
@@ -211,6 +218,8 @@ impl WandMetrics {
         let mut columns = vec![
             "mana_cost".to_owned(),
             "reload_time".to_owned(),
+            "attempted_reccheck".to_owned(),
+            "failed_reccheck".to_owned(),
             "projectiles".to_owned(),
             "projectiles_full".to_owned(),
         ];
@@ -231,6 +240,8 @@ impl WandMetrics {
         let mut columns = vec![
             self.mana_cost.to_string(),
             self.reload_time.to_string(),
+            self.attempted_reccheck.to_string(),
+            self.failed_reccheck.to_string(),
             self.projectiles.to_string(),
             self.projectiles_full.to_string(),
         ];
