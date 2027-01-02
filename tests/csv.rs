@@ -44,6 +44,8 @@ impl CsvTable {
             "failed_reccheck",
             "projectiles",
             "projectiles_full",
+            "total_explosions",
+            "max_explosion_radius",
         ]
         .into_iter()
         .map(str::to_owned)

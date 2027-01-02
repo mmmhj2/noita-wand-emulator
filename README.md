@@ -138,13 +138,14 @@ whitespace-only lines are rejected.
 
 #### Output
 
-`OUTPUT` is overwritten with a UTF-8 CSV file. It has a header and 39 columns,
+`OUTPUT` is overwritten with a UTF-8 CSV file. It has a header and 41 columns,
 in this order:
 
 ```text
 mana_cost, reload_time,
 attempted_reccheck, failed_reccheck,
 projectiles, projectiles_full,
+total_explosions, max_explosion_radius,
 nominal_<type> (15 columns),
 special_critical,expected_<type> (15 columns),
 velocity_projectile_base, velocity_projectile
@@ -166,6 +167,9 @@ and `holy`. Every type column is always present, including zero-valued ones.
   `projectiles_full` counts all spawn events reached from that group,
   including those in nested trigger groups. Events, not distinct spell types,
   are counted.
+- `total_explosions` stores the count of explosions in the shot. Can be zero.
+- `max_explosion_radius` stores the maximal radius of all explosions in the
+  shot. Can be zero, indicating no explosion.
 - `nominal_<type>` sums nominal damage by type over all counted spawns,
   including triggered ones.
 - `expected_<type>` sums expected damage by type over the same spawns. 

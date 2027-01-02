@@ -28,6 +28,8 @@ pub struct WandMetrics {
     failed_reccheck: usize,
     projectiles: usize,
     projectiles_full: usize,
+    total_explosions: usize,
+    max_explosion_radius: f64,
     nominal: [f64; DamageTypes::COUNT],
     special_critical: bool,
     expected: [f64; DamageTypes::COUNT],
@@ -159,6 +161,8 @@ impl WandMetrics {
         let mut velocity_projectile = 0.0;
         let mut velocity_projectile_base = 0.0;
         let mut projectiles_full = 0;
+        let mut total_explosions = 0;
+        let mut max_explosion_radius = 0.0f64;
 
         report.tree().depth_first_traversal_mut(|node, _| {
             let DamageReportNode::Damage(damage) = node else {
@@ -167,6 +171,13 @@ impl WandMetrics {
 
             projectiles_full += 1;
             Self::add_damage(&mut nominal, &mut expected, damage);
+
+            if let Some(explosion) = &damage.nominal_damage().explosion {
+                if (explosion.damage > 0.0) & (explosion.radius > 0.0) {
+                    total_explosions += 1;
+                    max_explosion_radius = max_explosion_radius.max(explosion.radius);
+                }
+            }
 
             let velocity_contribution = damage.maximal_velocity_damage().velocity_contribution();
             
@@ -205,6 +216,8 @@ impl WandMetrics {
             failed_reccheck,
             projectiles,
             projectiles_full,
+            total_explosions,
+            max_explosion_radius,
             nominal,
             special_critical,
             expected,
@@ -222,6 +235,8 @@ impl WandMetrics {
             "failed_reccheck".to_owned(),
             "projectiles".to_owned(),
             "projectiles_full".to_owned(),
+            "total_explosions".to_owned(),
+            "max_explosion_radius".to_owned(),
         ];
         for damage_type in DamageTypes::iter() {
             columns.push(format!("nominal_{}", damage_type.name()));
@@ -244,6 +259,8 @@ impl WandMetrics {
             self.failed_reccheck.to_string(),
             self.projectiles.to_string(),
             self.projectiles_full.to_string(),
+            self.total_explosions.to_string(),
+            self.max_explosion_radius.to_string(),
         ];
         for damage_type in DamageTypes::iter() {
             columns.push(self.nominal[damage_type.index()].to_string());

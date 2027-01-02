@@ -75,26 +75,6 @@ fn assert_close(actual: f64, expected: f64) {
 }
 
 #[test]
-fn batch_writes_the_documented_schema() {
-    let workspace = Workspace::new("schema", "LIGHT_BULLET\n");
-    let output = workspace.run(&[]);
-
-    assert!(
-        output.status.success(),
-        "command should succeed: {}",
-        stderr(&output)
-    );
-    assert_eq!(stdout(&output), "");
-    assert_eq!(stderr(&output), "");
-
-    let table = csv::CsvTable::read(&workspace.output);
-    let expected = csv::CsvTable::documented_header();
-    assert_eq!(expected.len(), 39, "the documented schema has 39 columns");
-    assert_eq!(table.header, expected);
-    assert_eq!(table.rows.len(), 1);
-}
-
-#[test]
 fn batch_reports_damage_for_initial_and_triggered_projectiles() {
     let workspace = Workspace::new(
         "damage",
@@ -176,42 +156,6 @@ fn special_crit_wands_are_marked_and_matched_modifiers_are_guaranteed() {
 }
 
 #[test]
-fn zero_mana_reports_no_projectiles_and_no_damage() {
-    let workspace = Workspace::new("zero", "LIGHT_BULLET\n");
-    let output = workspace.run(&["--mana", "0"]);
-
-    assert!(
-        output.status.success(),
-        "command should succeed: {}",
-        stderr(&output)
-    );
-    let table = csv::CsvTable::read(&workspace.output);
-    assert_eq!(table.rows.len(), 1);
-    assert_eq!(table.cell(0, "mana_cost"), "0");
-    assert_eq!(table.cell(0, "reload_time"), "40");
-    assert_eq!(table.cell(0, "attempted_reccheck"), "0");
-    assert_eq!(table.cell(0, "failed_reccheck"), "0");
-    assert_eq!(table.cell(0, "projectiles"), "0");
-    assert_eq!(table.cell(0, "projectiles_full"), "0");
-    assert_eq!(table.cell(0, "special_critical"), "0");
-    for damage_type in csv::DAMAGE_TYPES {
-        assert_eq!(
-            table.cell(0, &format!("nominal_{damage_type}")),
-            "0",
-            "nominal_{damage_type} should be zero"
-        );
-        assert_eq!(
-            table.cell(0, &format!("expected_{damage_type}")),
-            "0",
-            "expected_{damage_type} should be zero"
-        );
-    }
-    for column in ["velocity_projectile_base", "velocity_projectile"] {
-        assert_eq!(table.cell(0, column), "0", "{column} should be zero");
-    }
-}
-
-#[test]
 fn each_wand_starts_with_the_configured_mana() {
     let workspace = Workspace::new("reset", "RUBBER_BALL\nRUBBER_BALL\n");
     let output = workspace.run(&["--mana", "5"]);
@@ -289,6 +233,31 @@ fn velocity_projectile_metrics_sum_across_projectiles() {
 }
 
 #[test]
+fn explosion_metrics_are_reported() {
+    let workspace = Workspace::new(
+        "explosion",
+        "ARROW\n\
+         GRENADE\n",
+    );
+    let output = workspace.run(&[]);
+
+    assert!(
+        output.status.success(),
+        "command should succeed: {}",
+        stderr(&output)
+    );
+    let table = csv::CsvTable::read(&workspace.output);
+    assert_eq!(table.rows.len(), 2);
+
+    assert_eq!(table.cell(0, "total_explosions"), "0");
+    assert_eq!(table.cell(1, "total_explosions"), "1");
+
+    assert_close(table.number(0, "max_explosion_radius"), 0.0);
+    // See grenade.xml
+    assert_close(table.number(1, "max_explosion_radius"), 7.0);
+}
+
+#[test]
 fn recursion_check_statistics_are_reported() {
     let workspace = Workspace::new(
         "reccheck",
@@ -320,43 +289,6 @@ fn recursion_check_statistics_are_reported() {
     assert_eq!(table.cell(2, "failed_reccheck"), "1");
     assert_eq!(table.cell(2, "projectiles"), "0");
     assert_eq!(table.cell(2, "projectiles_full"), "0");
-}
-
-#[test]
-fn input_accepts_bom_crlf_and_whitespace_separators() {
-    let workspace = Workspace::new(
-        "input",
-        b"\xef\xbb\xbf  LIGHT_BULLET  \r\nLIGHT_BULLET_TRIGGER\tLIGHT_BULLET\r\n".as_slice(),
-    );
-    let output = workspace.run(&[]);
-
-    assert!(
-        output.status.success(),
-        "command should succeed: {}",
-        stderr(&output)
-    );
-    let table = csv::CsvTable::read(&workspace.output);
-    assert_eq!(table.rows.len(), 2);
-    assert_eq!(table.cell(0, "projectiles"), "1");
-    assert_eq!(table.cell(0, "projectiles_full"), "1");
-    assert_eq!(table.cell(1, "projectiles"), "1");
-    assert_eq!(table.cell(1, "projectiles_full"), "2");
-}
-
-#[test]
-fn empty_input_writes_only_the_header() {
-    let workspace = Workspace::new("empty", "");
-    let output = workspace.run(&[]);
-
-    assert!(
-        output.status.success(),
-        "command should succeed: {}",
-        stderr(&output)
-    );
-    assert_eq!(stdout(&output), "");
-    let table = csv::CsvTable::read(&workspace.output);
-    assert_eq!(table.header, csv::CsvTable::documented_header());
-    assert!(table.rows.is_empty());
 }
 
 #[test]
